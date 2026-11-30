@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% set nav = 'historial' %}{% set page_title = 'Mi historial' %}{% set top_sub = 'Portal del paciente' %}
+{% block content %}
+<div class="page-head"><div><h1>Mi historial clínico</h1><p>Consulta los registros de tus atenciones y descárgalos cuando quieras.</p></div>
+  <div class="flex wrap">
+    <a class="btn btn-ghost" href="{{ url_for('paciente.reporte_csv') }}"><i class="bi bi-filetype-csv"></i> Excel</a>
+    <a class="btn btn-primary" href="{{ url_for('paciente.reporte', completo=1, descargar=1) }}"><i class="bi bi-download"></i> Descargar historial completo (PDF)</a>
+  </div></div>
+<div class="grid g-main">
+  <div class="card">
+    <h2 class="mb-2">Historias clínicas y fichas</h2>
+    {% for h in p.historias %}
+      <a class="link-card" href="{{ url_for('paciente.ver_historia', hid=h.id) }}"><span class="av"><i class="bi bi-file-earmark-medical"></i></span><div><b>Historia clínica N° {{ h.numero }}</b><small>{{ h.fecha|flarga }} · {{ h.area }}</small></div><span class="arrow">→</span></a>
+    {% endfor %}
+    {% for f in p.fichas %}
+      <a class="link-card" href="{{ url_for('paciente.ver_ficha', fid=f.id) }}"><span class="av" style="background:var(--pink-soft);color:var(--pink)"><i class="bi bi-file-earmark-text"></i></span><div><b>Ficha de admisión N° {{ f.numero }}</b><small>{{ f.fecha|flarga }}</small></div><span class="arrow">→</span></a>
+    {% endfor %}
+    {% if not p.historias and not p.fichas %}<div class="empty"><div class="ico"><i class="bi bi-file-earmark-medical"></i></div>Aún no tienes registros. Se crearán en tu primera atención.</div>{% endif %}
+  </div>
+  <div class="card">
+    <h2 class="mb-3">Evolución de tus atenciones</h2>
+    {% if p.evoluciones %}<div class="timeline">
+      {% for e in p.evoluciones %}<div class="tl-item">
+        <div class="flex between"><b>{{ e.procedimiento }}</b><span class="small muted">{{ e.fecha|fcorta }}</span></div>
+        {% if e.descripcion %}<p class="small" style="margin:4px 0 0">{{ e.descripcion }}</p>{% endif %}
+        {% if e.indicaciones %}<p class="small muted" style="margin:4px 0 0"><b>Indicaciones:</b> {{ e.indicaciones }}</p>{% endif %}
+      </div>{% endfor %}</div>
+    {% else %}<div class="empty">Sin evoluciones registradas.</div>{% endif %}
+  </div>
+</div>
+{% endblock %}

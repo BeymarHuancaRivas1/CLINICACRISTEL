@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% set nav = 'inicio' %}{% set page_title = 'Panel administrativo' %}{% set top_sub = 'Administración del sistema' %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ saludo() }}, {{ current_user.nombre.split(' ')[0] }}</h1><p>Resumen general del sistema · {{ hoy|flarga }}.</p></div>
+  <div class="flex"><a class="btn btn-ghost" href="{{ url_for('admin.reportes') }}">Ver reportes</a><a class="btn btn-primary" href="{{ url_for('admin.usuario_nuevo') }}"><i class="bi bi-plus-lg"></i> Nuevo usuario</a></div>
+</div>
+<div class="grid g-4">
+  <div class="card stat c-confirmada"><span class="ic"><i class="bi bi-calendar2-heart"></i></span><div class="lbl">Citas de hoy</div><div class="num">{{ stats.citas_hoy }}</div><div class="foot">{{ stats.pendientes }} por confirmar</div></div>
+  <div class="card stat c-atendida"><span class="ic"><i class="bi bi-people"></i></span><div class="lbl">Pacientes</div><div class="num">{{ stats.pacientes }}</div><div class="foot">+{{ stats.nuevos_mes }} este mes · {{ stats.cuentas_pac }} con cuenta</div></div>
+  <div class="card stat c-pendiente"><span class="ic"><i class="bi bi-file-earmark-medical"></i></span><div class="lbl">Registros clínicos</div><div class="num">{{ stats.historias }}</div><div class="foot">Historias y fichas</div></div>
+  <div class="card stat c-espera"><span class="ic"><i class="bi bi-person-gear"></i></span><div class="lbl">Usuarios</div><div class="num">{{ stats.usuarios }}</div><div class="foot"><a href="{{ url_for('admin.usuarios') }}">Gestionar accesos →</a></div></div>
+</div>
+
+<div class="grid g-main mt-3">
+  <div class="card">
+    <div class="card-head"><div><h2>Citas por mes</h2><p>Últimos 6 meses (sin canceladas)</p></div></div>
+    {% set mx = [meses|map(attribute=1)|max, 1]|max %}
+    <div class="bars" style="height:190px">{% for m, n in meses %}<div class="bar {{ 'hl' if loop.last }}" title="{{ n }}"><b class="tiny">{{ n }}</b><i style="height:{{ (n / mx * 100)|round|int if n else 3 }}%"></i><span>{{ m }}</span></div>{% endfor %}</div>
+  </div>
+  <div class="card">
+    <h2 class="mb-2">Odontólogo(a) del sistema</h2>
+    {% if doctor %}
+      <div class="flex"><div class="av lg">{{ doctor.inicial }}</div><div><b>{{ doctor.nombre }}</b><div class="small muted">{{ doctor.especialidad or 'Odontología' }} · {{ doctor.email }}</div></div></div>
+      <div class="flex mt-2"><span class="badge {{ 'b-green' if doctor.activo else 'b-gray' }}">{{ 'Activo' if doctor.activo else 'Inactivo' }}</span><span class="small muted">Último acceso: {{ doctor.ultimo_acceso|hace if doctor.ultimo_acceso else 'nunca' }}</span></div>
+      <a class="btn btn-ghost btn-sm mt-2" href="{{ url_for('admin.usuario_editar', uid=doctor.id) }}">Editar cuenta</a>
+    {% else %}<div class="empty">No hay odontólogo registrado. <a href="{{ url_for('admin.usuario_nuevo') }}">Crear cuenta</a></div>{% endif %}
+    <h3 class="mt-3 mb-2">Estado de citas</h3>
+    {% set tot = [por_estado.values()|sum, 1]|max %}
+    {% for k, v in ESTADOS_CITA.items() %}<div class="hbar"><span class="t">{{ v[0] }}</span><span class="track"><i style="width:{{ 100 * por_estado.get(k,0) / tot }}%"></i></span><span class="v">{{ por_estado.get(k,0) }}</span></div>{% endfor %}
+  </div>
+</div>
+
+<div class="card mt-3">
+  <div class="card-head"><h2>Actividad reciente</h2><a class="small" href="{{ url_for('admin.bitacora') }}"><b>Ver bitácora →</b></a></div>
+  <div class="grid g-2" style="gap:4px 30px">
+  {% for a in actividad %}
+    <div style="padding:8px 0;border-bottom:1px solid var(--line-2)"><div>{{ a.mensaje }}</div><div class="tiny muted">{{ a.fecha|hace }} · {{ a.usuario.nombre if a.usuario else 'Sistema' }} · {{ a.modulo|capitalize }}</div></div>
+  {% endfor %}
+  </div>
+</div>
+{% endblock %}

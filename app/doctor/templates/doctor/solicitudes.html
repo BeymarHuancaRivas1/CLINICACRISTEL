@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% set nav = 'solicitudes' %}{% set page_title = 'Solicitudes' %}{% set top_title = 'Citas por confirmar' %}
+{% block content %}
+<div class="page-head"><div><h1>Solicitudes de cita</h1><p>Citas solicitadas por pacientes en línea o registradas como “por confirmar”.</p></div></div>
+<div class="card">
+  {% if citas %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Paciente</th><th>Fecha solicitada</th><th>Hora</th><th>Área</th><th>Motivo</th><th>Origen</th><th></th></tr></thead>
+    <tbody>{% for c in citas %}<tr>
+      <td><a class="who" style="color:inherit" href="{{ url_for('doctor.expediente', pid=c.paciente.id) }}"><span class="av">{{ c.paciente.inicial }}</span>{{ c.paciente.nombre_completo }}</a></td>
+      <td>{{ c.fecha|fcorta }}</td><td><b>{{ c.hora }}</b></td><td class="small">{{ c.area }}</td><td class="muted small">{{ c.motivo }}{% if c.notas %}<br><i>{{ c.notas }}</i>{% endif %}</td>
+      <td>{% if c.solicitada_por_paciente %}<span class="badge b-purple">En línea</span>{% else %}<span class="badge b-gray">Clínica</span>{% endif %}</td>
+      <td class="right"><div class="flex" style="justify-content:flex-end">
+        <form method="post" action="{{ url_for('doctor.cita_actualizar', cid=c.id) }}"><input type="hidden" name="solo_estado" value="1"><input type="hidden" name="estado" value="confirmada"><button class="btn btn-primary btn-sm">Confirmar</button></form>
+        <form method="post" action="{{ url_for('doctor.cita_actualizar', cid=c.id) }}" data-confirm="¿Rechazar/cancelar esta cita?"><input type="hidden" name="solo_estado" value="1"><input type="hidden" name="estado" value="cancelada"><button class="btn btn-danger btn-sm">Rechazar</button></form>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('doctor.agenda', semana=c.fecha.isoformat()) }}">Ver en agenda</a>
+      </div></td>
+    </tr>{% endfor %}</tbody></table></div>
+  {% else %}<div class="empty"><div class="ico"><i class="bi bi-check2-circle"></i></div>No hay solicitudes pendientes.</div>{% endif %}
+</div>
+{% endblock %}

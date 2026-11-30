@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% from 'partials/comunes.html' import badge_cita, modal_cita %}
+{% set nav = 'agenda' %}{% set page_title = 'Agenda' %}{% set top_title = 'Organiza horarios y citas' %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Agenda de citas</h1><p>Semana del {{ dias[0].day }} al {{ dias[-1].day }} de {{ dias[-1]|mes_anio }}</p></div>
+  <button class="btn btn-primary btn-lg" data-bs-toggle="modal" data-bs-target="#nueva-cita"><i class="bi bi-plus-lg"></i> Nueva cita</button>
+</div>
+
+<div class="grid g-main" style="grid-template-columns:minmax(0,2.4fr) minmax(260px,1fr)">
+  <div class="card" style="padding:16px">
+    <div class="flex between" style="background:#F7FAFB;border-radius:12px;padding:8px 12px;margin-bottom:12px">
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('doctor.agenda') }}"><i class="bi bi-calendar-event"></i> Hoy</a>
+      <div class="flex" style="font-weight:700">
+        <a href="{{ url_for('doctor.agenda', semana=(lunes - timedelta(days=7)).isoformat()) }}" class="btn btn-icon btn-ghost">‹</a>
+        {{ dias[0]|fcorta }} — {{ dias[-1]|fcorta }}
+        <a href="{{ url_for('doctor.agenda', semana=(lunes + timedelta(days=7)).isoformat()) }}" class="btn btn-icon btn-ghost">›</a>
+      </div>
+      <input type="date" class="input" style="width:150px;padding:6px 10px" value="{{ lunes.isoformat() }}" onchange="location='?semana='+this.value">
+    </div>
+    <div class="cal" style="--dias:{{ dias|length }}">
+      <div class="cal-head"><div></div>
+        {% for d in dias %}<div class="{{ 'today' if d == hoy }}">{{ dias_corto[loop.index0] }}<b>{{ d.day }}</b></div>{% endfor %}
+      </div>
+      <div class="cal-scroll"><div class="cal-body">
+        <div class="cal-hours">{% for h in range(8, 19) %}<div>{{ '%02d:00'|format(h) }}</div>{% endfor %}</div>
+        {% for d in dias %}
+          <div class="cal-col {{ 'today' if d == hoy }}" style="height:{{ 11*90 }}px">
+            {% for c in por_dia[d] %}
+              {% set hh, mm = c.hora.split(':')|map('int')|list %}
+              {% set top = ((hh - 8) * 60 + mm) * 1.5 %}
+              {% set alto = [(c.duracion or 30) * 1.5 - 4, 40]|max %}
+              <a href="#" class="ev c-{{ c.estado }}" style="top:{{ top }}px;height:{{ alto }}px"
+                 data-cita='{{ {"id": c.id, "paciente": c.paciente.nombre_completo, "pid": c.paciente.id, "fecha": c.fecha.isoformat(), "hora": c.hora, "estado": c.estado, "motivo": c.motivo or "", "area": c.area or "", "notas": c.notas or "", "duracion": c.duracion or 30}|tojson|forceescape }}'>
+                <b>{{ c.paciente.nombre_completo }}</b><small>{{ c.hora }} · {{ c.motivo or c.area }}</small>
+              </a>
+            {% endfor %}
+          </div>
+        {% endfor %}
+      </div></div>
+    </div>
+    <div class="legend">
+      {% for k, v in ESTADOS_CITA.items() %}<span><i class="dot c-{{ k }}"></i>{{ v[0] }}</span>{% endfor %}
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Próximas citas</h2><p class="muted small mt-1">Desde hoy · {{ hoy|fcorta }}</p>
+    <div class="mt-2">
+    {% for c in proximas %}
+      <div class="next-item c-{{ c.estado }}">
+        <div><span class="h">{{ c.hora }}</span><b>{{ c.paciente.nombre_completo }}</b></div>
+        <div class="small muted" style="margin:4px 0 8px">{{ c.fecha|fcorta }} · {{ c.motivo or c.area }}</div>
+        {{ badge_cita(c) }}
+      </div>
+    {% else %}<div class="empty">No hay próximas citas.</div>{% endfor %}
+    </div>
+  </div>
+</div>
+
+{{ modal_cita(pacientes, horarios, AREAS, preseleccion, hoy.isoformat()) }}
+
+<div class="modal fade" id="editar-cita" tabindex="-1"><div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content">
+  <div class="flex between"><h2 id="ec-titulo">Cita</h2><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><p class="muted small" id="ec-sub"></p>
+  <form method="post" id="ec-form" class="form-grid mt-2" style="grid-template-columns:1fr 1fr">
+    <div><label class="lbl">Fecha</label><input class="input" type="date" name="fecha" id="ec-fecha"></div>
+    <div><label class="lbl">Hora</label><select class="input" name="hora" id="ec-hora">{% for h in horarios %}<option>{{ h }}</option>{% endfor %}</select></div>
+    <div><label class="lbl">Área</label><select class="input" name="area" id="ec-area">{% for a in AREAS %}<option>{{ a }}</option>{% endfor %}</select></div>
+    <div><label class="lbl">Duración</label><select class="input" name="duracion" id="ec-duracion"><option value="30">30 min</option><option value="60">1 hora</option><option value="90">1 h 30 min</option></select></div>
+    <div style="grid-column:span 2"><label class="lbl">Motivo</label><input class="input" name="motivo" id="ec-motivo"></div>
+    <div style="grid-column:span 2"><label class="lbl">Estado</label>
+      <div class="opts">{% for k, v in ESTADOS_CITA.items() %}<label class="opt"><input type="radio" name="estado" value="{{ k }}"><span>{{ v[0] }}</span></label>{% endfor %}</div></div>
+    <div style="grid-column:span 2"><label class="lbl">Notas</label><textarea class="input" name="notas" id="ec-notas" style="min-height:60px"></textarea></div>
+    <div style="grid-column:span 2" class="flex between">
+      <a class="btn btn-ghost" id="ec-exp" href="#"><i class="bi bi-folder2-open"></i> Expediente</a>
+      <div class="flex"><a class="btn btn-soft" id="ec-atender" href="#"><i class="bi bi-clipboard2-pulse"></i> Atender</a><button class="btn btn-primary">Guardar</button></div>
+    </div>
+  </form>
+</div></div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+  if (location.hash === '#nueva' || document.getElementById('nueva-cita').dataset.abrir === '1') abrirModal('nueva-cita');
+  document.querySelectorAll('[data-cita]').forEach(ev => ev.addEventListener('click', e => {
+    e.preventDefault();
+    const c = JSON.parse(ev.dataset.cita);
+    document.getElementById('ec-titulo').textContent = c.paciente;
+    document.getElementById('ec-sub').textContent = c.fecha.split('-').reverse().join('/') + ' · ' + c.hora;
+    document.getElementById('ec-form').action = '{{ url_for("doctor.cita_actualizar", cid=0) }}'.replace('/0', '/' + c.id);
+    for (const k of ['fecha','hora','area','motivo','notas','duracion']) document.getElementById('ec-' + k).value = c[k];
+    document.querySelectorAll('#ec-form [name=estado]').forEach(r => r.checked = r.value === c.estado);
+    document.getElementById('ec-exp').href = '{{ url_for("doctor.expediente", pid=0) }}'.replace('/0', '/' + c.pid);
+    document.getElementById('ec-atender').href = '{{ url_for("doctor.expediente", pid=0) }}'.replace('/0', '/' + c.pid) + '?tab=evoluciones&cita=' + c.id;
+    abrirModal('editar-cita');
+  }));
+</script>
+{% endblock %}

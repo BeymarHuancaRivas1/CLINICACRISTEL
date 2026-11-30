@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block body %}
+<div class="auth">
+  <section class="auth-left">
+    <a href="{{ url_for('publico') }}" class="brand">{% include 'partials/logo.html' %}<div><b>{{ CLINICA }}</b><small>{{ CLINICA_SUB }}</small></div></a>
+    <h1>Sistema de gestión clínica odontológica</h1>
+    <p class="lead">Citas, historias clínicas, odontograma y planes de tratamiento en un solo sistema.</p>
+    <ul class="roles-list mt-auto">
+      <li><span class="av"><i class="bi bi-person"></i></span><div><b>Paciente</b>Reserva citas y consulta tu historial y odontograma.</div></li>
+      <li><span class="av"><i class="bi bi-heart-pulse"></i></span><div><b>Odontólogo(a)</b>Agenda, historias clínicas, odontograma y tratamientos.</div></li>
+      <li><span class="av"><i class="bi bi-shield-lock"></i></span><div><b>Administrador</b>Usuarios, citas, reportes y configuración.</div></li>
+    </ul>
+  </section>
+  <section class="auth-right">
+    <a href="{{ url_for('publico') }}" class="back align-self-start mb-4"><i class="bi bi-arrow-left"></i> Volver al sitio</a>
+    {% block auth %}{% endblock %}
+    <p class="tiny muted mt-3">{{ CLINICA_INST }}</p>
+  </section>
+</div>
+{% endblock %}

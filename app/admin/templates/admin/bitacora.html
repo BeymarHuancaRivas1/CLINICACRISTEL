@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% from 'partials/comunes.html' import paginacion with context %}
+{% set nav = 'bitacora' %}{% set page_title = 'Bitácora' %}{% set top_sub = 'Administración del sistema' %}
+{% block content %}
+<div class="page-head"><div><h1>Bitácora del sistema</h1><p>Registro de acciones realizadas por los usuarios (auditoría).</p></div></div>
+<div class="tabs" style="margin-top:0">
+  <a href="?" class="{{ 'active' if not modulo }}">Todo</a>
+  {% for m in modulos %}<a href="?modulo={{ m }}" class="{{ 'active' if modulo==m }}">{{ m|capitalize }}</a>{% endfor %}
+</div>
+<div class="card">
+  <table class="table"><thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Módulo</th><th>Acción</th></tr></thead><tbody>
+    {% for a in page.items %}<tr>
+      <td class="small muted" style="white-space:nowrap">{{ a.fecha.strftime('%d/%m/%Y %H:%M') }}</td>
+      <td>{% if a.usuario %}<div class="who"><span class="av">{{ a.usuario.inicial }}</span><div>{{ a.usuario.nombre }}<div class="tiny muted">{{ a.usuario.rol_nombre }}</div></div></div>{% else %}<span class="muted">Sistema</span>{% endif %}</td>
+      <td><span class="badge b-gray">{{ a.modulo|capitalize }}</span></td><td>{{ a.mensaje }}</td>
+    </tr>{% else %}<tr><td colspan="4"><div class="empty">Sin registros.</div></td></tr>{% endfor %}
+  </tbody></table>
+  {{ paginacion(page, 'admin.bitacora') }}
+</div>
+{% endblock %}

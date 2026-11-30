@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% set nav = 'tratamientos' %}{% set page_title = 'Tratamientos' %}{% set top_title = 'Planes y seguimiento' %}
+{% block content %}
+<div class="page-head"><div><h1>Tratamientos</h1><p>Seguimiento de todos los planes de tratamiento.</p></div></div>
+<div class="grid g-4 mb-3">
+  {% for k, v in ESTADOS_TRAT.items() %}
+  <a class="card stat" style="text-decoration:none;color:inherit;{{ 'border-color:var(--primary)' if estado==k }}" href="?estado={{ '' if estado==k else k }}">
+    <div class="lbl"><span class="badge st st-{{ k }}">{{ v[0] }}</span></div><div class="num">{{ resumen[k] }}</div></a>
+  {% endfor %}
+</div>
+<div class="card">
+  {% if items %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Paciente</th><th>Área</th><th>Pieza</th><th>Tratamiento</th><th>Sesiones</th><th>Costo</th><th>Estado</th></tr></thead>
+    <tbody>{% for t in items %}<tr>
+      <td><a class="who" style="color:inherit" href="{{ url_for('doctor.expediente', pid=t.paciente.id, tab='tratamientos') }}"><span class="av">{{ t.paciente.inicial }}</span>{{ t.paciente.nombre_completo }}</a></td>
+      <td class="small">{{ t.area }}</td><td>{{ t.pieza or '—' }}</td><td><b>{{ t.descripcion }}</b></td><td>{{ t.sesiones }}</td><td>Bs {{ '%.0f'|format(t.costo or 0) }}</td>
+      <td><form method="post" action="{{ url_for('doctor.tratamiento_estado', tid=t.id) }}"><select class="input" style="padding:5px 8px;font-size:12.5px;width:130px" name="estado" onchange="this.form.submit()">
+        {% for k, v in ESTADOS_TRAT.items() %}<option value="{{ k }}" {{ 'selected' if t.estado==k }}>{{ v[0] }}</option>{% endfor %}</select></form></td>
+    </tr>{% endfor %}</tbody></table></div>
+  {% else %}<div class="empty">No hay tratamientos{{ ' en este estado' if estado }}.</div>{% endif %}
+</div>
+{% endblock %}

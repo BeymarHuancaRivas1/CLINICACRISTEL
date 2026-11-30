@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% from 'partials/odontograma.html' import odontograma %}
+{% set nav = 'odontograma' %}{% set page_title = 'Odontograma' %}{% set top_title = 'Registro gráfico por pieza dental' %}
+{% block content %}
+<form method="post">
+<a class="back" href="{{ url_for('doctor.expediente', pid=p.id, tab='odontograma') }}">‹ Volver al expediente</a>
+<div class="page-head">
+  <div><h1>Odontograma</h1><p>Paciente: {{ p.nombre_completo }} · Dentición permanente y temporal</p></div>
+  <div class="flex"><label class="check"><input type="checkbox" name="desdentado_total" {{ 'checked' if odo.desdentado_total }}> Desdentado total</label>
+    <button class="btn btn-primary btn-lg">Guardar cambios</button></div>
+</div>
+<div class="card">
+  <div class="card-head"><div><h2>Piezas dentales</h2><p>Elige una herramienta y haz clic sobre la superficie o la pieza. Las caras se ubican: centro = oclusal, arriba/abajo = vestibular/lingual, lados = mesial/distal.</p></div></div>
+  {{ odontograma(odo.datos or {}, editable=True, name='odontograma_json') }}
+  <label class="lbl mt-3">Observaciones generales</label>
+  <textarea class="input" name="odo_observaciones">{{ odo.observaciones or '' }}</textarea>
+</div>
+</form>
+{% endblock %}

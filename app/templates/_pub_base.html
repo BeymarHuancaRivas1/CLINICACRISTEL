@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}{{ CLINICA }} {{ CLINICA_SUB }} · {{ CLINICA_INST }}{% endblock %}</title>
+  <meta name="description" content="{{ CLINICA }} {{ CLINICA_SUB }}: odontología integral para niños y adultos. Reserva tu cita en línea.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%225%22 fill=%22%231F4E79%22/><path d=%22M16 7v18M7 16h18%22 stroke=%22white%22 stroke-width=%224%22/></svg>">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/publico.css') }}">
+</head>
+<body class="pub" {% block body_attrs %}{% endblock %}>
+{% set wa = cfg('clinica_whatsapp') %}
+{% set wa_link = 'https://wa.me/' ~ wa ~ '?text=' ~ ('Hola, necesito más información para reservar una cita'|urlencode) %}
+{% set reservar = url_for('paciente.citas') if current_user.is_authenticated and current_user.rol == 'paciente' else url_for('auth.registro') %}
+
+<!-- Barra superior -->
+<div class="topline">
+  <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div class="d-flex flex-wrap gap-3">
+      <span><i class="bi bi-telephone"></i> {{ cfg('clinica_telefono') }}</span>
+      {% if wa %}<a href="{{ wa_link }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> WhatsApp</a>{% endif %}
+      <span class="d-none d-md-inline"><i class="bi bi-clock"></i> {{ cfg('clinica_horario') }}</span>
+    </div>
+    <div class="d-flex gap-3">
+      {% if cfg('clinica_facebook') %}<a href="{{ cfg('clinica_facebook') }}" target="_blank" rel="noopener" aria-label="Facebook"><i class="bi bi-facebook"></i></a>{% endif %}
+      {% if cfg('clinica_instagram') %}<a href="{{ cfg('clinica_instagram') }}" target="_blank" rel="noopener" aria-label="Instagram"><i class="bi bi-instagram"></i></a>{% endif %}
+      <span><i class="bi bi-envelope"></i> {{ cfg('clinica_email') }}</span>
+    </div>
+  </div>
+</div>
+
+<!-- Navegación -->
+<nav class="navbar navbar-expand-lg pub-nav sticky-top" id="menu">
+  <div class="container">
+    <a class="brand navbar-brand m-0 p-0 border-0" href="{{ url_for('publico') }}">{% include 'partials/logo.html' %}<div><b>{{ CLINICA }}</b><small>{{ CLINICA_SUB }}</small></div></a>
+    <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#nav-pub" aria-label="Menú"><i class="bi bi-list fs-2"></i></button>
+    <div class="collapse navbar-collapse" id="nav-pub">
+      <ul class="navbar-nav mx-auto gap-lg-2">
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('publico') }}#inicio">Inicio</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('publico') }}#nosotros">Nosotros</a></li>
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="{{ url_for('publico') }}#servicios" data-bs-toggle="dropdown">Servicios</a>
+          <ul class="dropdown-menu">
+            {% for e in ESPECIALIDADES %}<li><a class="dropdown-item" href="{{ url_for('especialidad', slug=e.slug) }}"><i class="bi {{ e.icono }} me-2"></i>{{ e.nombre }}</a></li>{% endfor %}
+          </ul>
+        </li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('publico') }}#reservar">Cómo reservar</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('publico') }}#contacto">Contacto</a></li>
+      </ul>
+      <div class="d-flex gap-2 mt-3 mt-lg-0">
+        {% if current_user.is_authenticated %}
+          <a class="btn btn-primary" href="{{ url_for('index') }}"><i class="bi bi-grid-1x2"></i> Ir a mi panel</a>
+        {% else %}
+          <a class="btn btn-ghost" href="{{ url_for('auth.login') }}"><i class="bi bi-person"></i> Iniciar sesión</a>
+          <a class="btn btn-primary" href="{{ reservar }}"><i class="bi bi-calendar-check"></i> Solicitar cita</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</nav>
+
+{% block contenido %}{% endblock %}
+
+<footer class="pub-footer">
+  <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="brand border-0 p-0 m-0">{% include 'partials/logo.html' %}<div><b class="text-white">{{ CLINICA }}</b><small>{{ CLINICA_SUB }}</small></div></div>
+    <div class="small">© {{ ANIO }} {{ CLINICA }} {{ CLINICA_SUB }} · {{ CLINICA_INST }}</div>
+    <div class="d-flex gap-3"><a href="{{ url_for('auth.login', rol='doctor') }}" class="small">Acceso personal</a><a href="{{ url_for('auth.login') }}" class="small">Pacientes</a></div>
+  </div>
+</footer>
+
+{% if wa %}<a class="wa-float" href="{{ wa_link }}" target="_blank" rel="noopener" aria-label="WhatsApp"><i class="bi bi-whatsapp"></i></a>{% endif %}
+
+<script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+<script>
+  // Cerrar menú móvil al elegir sección
+  document.querySelectorAll('#nav-pub a.nav-link:not(.dropdown-toggle), #nav-pub .dropdown-item').forEach(a => a.addEventListener('click', () => {
+    const c = bootstrap.Collapse.getInstance(document.getElementById('nav-pub')); c && c.hide();
+  }));
+</script>
+</body>
+</html>

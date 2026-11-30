@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% from 'partials/clinico.html' import formulario, indice %}
+{% from 'partials/odontograma.html' import odontograma %}
+{% set nav = 'historias' %}{% set page_title = ('Editar' if fi else 'Nueva') ~ ' ficha de admisión' %}{% set top_title = 'Clínica de admisión · Ficha odontológica' %}
+{% block content %}
+<a class="back" href="{{ url_for('doctor.expediente', pid=p.id, tab='historias') }}">‹ Volver al expediente</a>
+<div class="page-head">
+  <div><h1>{{ page_title }}</h1><p>{{ p.nombre_completo }} · {{ p.edad ~ ' años · ' if p.edad is not none }}{{ p.ocupacion or '' }}</p></div>
+  <div class="tile" style="text-align:right"><div class="k">N° de ficha</div><div class="v" style="font-size:20px">{{ numero }}</div></div>
+</div>
+<form method="post">
+<div class="form-layout">
+  {{ indice(FICHA[:-1], [('·','sec-datos','Datos del registro')], [('·','sec-odontograma','Odontograma'),('·','sec-diagnostico','Diagnóstico y derivación')]) }}
+  <div>
+    <section class="card section mb-3" id="sec-datos">
+      <div class="section-title"><h2>Datos del registro</h2></div>
+      <div class="form-grid">
+        <div><label class="lbl">N° de ficha</label><input class="input" name="numero" value="{{ numero }}"></div>
+        <div><label class="lbl">Fecha</label><input class="input" type="date" name="fecha" value="{{ (fi.fecha if fi else hoy).isoformat() }}"></div>
+        <div class="w-2"></div>
+        <div class="w-2"><label class="lbl">Operador (Univ.)</label><input class="input" name="operador" value="{{ fi.operador if fi and fi.operador else '' }}"></div>
+        <div class="w-2"><label class="lbl">Docente responsable Dr.(a)</label><input class="input" name="docente" value="{{ fi.docente if fi and fi.docente else current_user.nombre }}"></div>
+      </div>
+    </section>
+    {{ formulario(FICHA[:-1], datos) }}
+    <section class="card section mb-3" id="sec-odontograma">
+      <div class="section-title"><h2>Odontograma</h2></div>
+      {{ odontograma(odo_datos, editable=True, name='odontograma_json') }}
+    </section>
+    {{ formulario(FICHA[-1:], datos) }}
+    <div class="card">
+      <label class="check"><input type="checkbox" required {{ 'checked' if fi }}>
+        El paciente acepta ser derivado(a) a la especialidad que corresponde y fue informado(a) de que los datos registrados y fotografías pueden ser usados con fines didácticos y/o de investigación.</label>
+    </div>
+    <div class="sticky-actions">
+      <a class="btn btn-ghost" href="{{ url_for('doctor.expediente', pid=p.id) }}">Cancelar</a>
+      <button class="btn btn-primary btn-lg">Guardar ficha</button>
+    </div>
+  </div>
+</div>
+</form>
+{% endblock %}

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ page_title|default('Inicio') }}{% endblock %} · {{ CLINICA }} {{ CLINICA_SUB }}</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%225%22 fill=%22%231F4E79%22/><path d=%22M16 7v18M7 16h18%22 stroke=%22white%22 stroke-width=%224%22/></svg>">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+{% block body %}
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <a href="{{ url_for('index') }}" class="brand">
+      {% include 'partials/logo.html' %}
+      <div><b>{{ CLINICA }}</b><small>{{ CLINICA_SUB }}</small></div>
+    </a>
+    <div class="nav-title">Menú principal</div>
+    <nav class="side-nav">
+      {% if current_user.rol == 'admin' %}
+        {% set items = [
+          ('admin.inicio','inicio','bi-grid-1x2','Inicio'),
+          ('admin.usuarios','usuarios','bi-person-gear','Usuarios'),
+          ('admin.pacientes','pacientes','bi-people','Pacientes'),
+          ('admin.citas','citas','bi-calendar2-check','Citas'),
+          ('admin.reportes','reportes','bi-bar-chart-line','Reportes'),
+          ('admin.bitacora','bitacora','bi-journal-text','Bitácora'),
+          ('admin.configuracion','config','bi-sliders','Configuración')] %}
+      {% elif current_user.rol == 'doctor' %}
+        {% set items = [
+          ('doctor.inicio','inicio','bi-grid-1x2','Inicio'),
+          ('doctor.agenda','agenda','bi-calendar3','Agenda'),
+          ('doctor.pacientes','pacientes','bi-people','Pacientes'),
+          ('doctor.historias','historias','bi-file-earmark-medical','Historias clínicas'),
+          ('doctor.odontogramas','odontograma','bi-grid-3x3-gap','Odontograma'),
+          ('doctor.tratamientos','tratamientos','bi-clipboard2-pulse','Tratamientos'),
+          ('doctor.reportes','reportes','bi-file-earmark-bar-graph','Reportes'),
+          ('doctor.solicitudes','solicitudes','bi-bell','Solicitudes')] %}
+      {% else %}
+        {% set items = [
+          ('paciente.inicio','inicio','bi-house','Inicio'),
+          ('paciente.citas','citas','bi-calendar3','Mis citas'),
+          ('paciente.historial','historial','bi-file-earmark-medical','Mi historial'),
+          ('paciente.odontograma','odontograma','bi-grid-3x3-gap','Mi odontograma'),
+          ('paciente.tratamientos','tratamientos','bi-clipboard2-pulse','Tratamientos'),
+          ('paciente.reporte','reporte','bi-file-earmark-arrow-down','Mi reporte'),
+          ('paciente.perfil','perfil','bi-person-circle','Mi perfil')] %}
+      {% endif %}
+      {% for ep, key, ico, label in items %}
+        <a href="{{ url_for(ep) }}" class="{{ 'active' if nav == key }}"><i class="bi {{ ico }}"></i>{{ label }}
+          {% if key == 'solicitudes' %}{% set n = citas_pendientes() %}{% if n %}<span class="count">{{ n }}</span>{% endif %}{% endif %}
+        </a>
+      {% endfor %}
+    </nav>
+    <div class="side-sep"></div>
+    <div class="nav-title">Clínica</div>
+    <div class="small muted" style="padding:0 10px"><i class="bi bi-geo-alt"></i> {{ CLINICA_INST }}</div>
+    <div class="side-foot mt-3">
+      <div class="av">{{ current_user.inicial }}</div>
+      <div><b>{{ current_user.nombre }}</b><span>{{ current_user.rol_nombre }}</span></div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="menu-btn" onclick="document.getElementById('sidebar').classList.toggle('open')" aria-label="Menú"><i class="bi bi-list"></i></button>
+      <div>
+        <h1>{% block top_title %}{{ top_title|default(page_title) }}{% endblock %}</h1>
+        <div class="sub">{{ top_sub|default('Gestión clínica odontológica') }}</div>
+      </div>
+      {% if current_user.rol != 'paciente' %}
+      <form class="search" action="{{ url_for(current_user.rol ~ '.pacientes') }}">
+        <i class="bi bi-search"></i><input name="q" placeholder="Buscar paciente…" value="{{ request.args.get('q','') }}">
+      </form>
+      {% else %}<div style="margin-left:auto"></div>{% endif %}
+      {% if current_user.rol == 'doctor' %}
+        {% set n = citas_pendientes() %}
+        <a href="{{ url_for('doctor.solicitudes') }}" class="bell {{ '' if n else 'ok' }}" title="Solicitudes por confirmar"><i class="bi bi-bell{{ '-fill' if n }}"></i>{% if n %}<b>{{ n }}</b>{% endif %}</a>
+      {% endif %}
+      <div class="dropdown">
+        <button class="user-chip" data-bs-toggle="dropdown" aria-expanded="false">
+          <div class="av lg" style="width:38px;height:38px">{{ current_user.inicial }}</div>
+          <div><b>{{ current_user.nombre.split(' ')[:2]|join(' ') }}</b><span>{{ current_user.rol_nombre }}</span></div>
+          <i class="bi bi-chevron-down muted small"></i>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li><a class="dropdown-item" href="{{ url_for('publico') }}"><i class="bi bi-globe2 me-2"></i>Ver sitio público</a></li>
+          <li><a class="dropdown-item" href="{{ url_for('auth.cuenta') }}"><i class="bi bi-key me-2"></i>Cambiar contraseña</a></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-right me-2"></i>Cerrar sesión</a></li>
+        </ul>
+      </div>
+    </header>
+
+    <main class="content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}
+
+{% with msgs = get_flashed_messages(with_categories=true) %}
+  {% if msgs %}
+  <div class="flashes">
+    {% for cat, m in msgs %}{% set cat = cat if cat in ['success','error','info'] else 'info' %}
+      <div class="flash {{ cat }}"><i class="bi {{ {'success':'bi-check-circle-fill','error':'bi-exclamation-circle-fill','info':'bi-info-circle-fill'}[cat] }}"></i><span>{{ m }}</span><button onclick="this.parentElement.remove()">×</button></div>
+    {% endfor %}
+  </div>
+  <script>setTimeout(()=>document.querySelectorAll('.flash').forEach(f=>f.remove()),7000)</script>
+  {% endif %}
+{% endwith %}
+<script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+<script>
+  // Confirmaciones simples
+  document.addEventListener('submit', e => {
+    const m = e.target.dataset.confirm;
+    if (m && !confirm(m)) e.preventDefault();
+  });
+  function abrirModal(id){ bootstrap.Modal.getOrCreateInstance(document.getElementById(id)).show(); }
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

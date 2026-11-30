@@ -1,0 +1,114 @@
+/* =========================================================
+   Documentos clínicos (vista, impresión y PDF)
+   Formato institucional: hoja blanca, membrete, tablas con borde,
+   tipografía serena en negro/gris, sin colores decorativos.
+   ========================================================= */
+.doc{
+  --ink:#111827; --ink-2:#374151; --ink-3:#6B7280; --rule:#9CA3AF; --rule-2:#D1D5DB; --fill:#F3F4F6;
+  background:#fff; color:var(--ink); border:1px solid var(--line); box-shadow:0 1px 3px rgba(16,24,40,.08);
+  padding:42px 48px 36px; font-family:"Segoe UI",Arial,"Helvetica Neue",sans-serif; font-size:12.5px; line-height:1.45;
+}
+.doc h1,.doc h2,.doc h3{color:var(--ink);letter-spacing:0}
+
+/* --- Membrete --- */
+.doc-head{display:flex;align-items:center;gap:14px;padding-bottom:10px;border-bottom:2px solid var(--ink)}
+.doc-logo .brand-logo{width:46px;height:46px;border-radius:4px;background:#fff;border:1.5px solid var(--ink)}
+.doc-logo .brand-logo svg{stroke:var(--ink);width:28px;height:28px}
+.doc-inst{flex:1;min-width:0}
+.doc-inst .l1{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);font-weight:600}
+.doc-inst .l2{font-size:17px;font-weight:700;color:var(--ink);line-height:1.2}
+.doc-inst .l3{font-size:10.5px;color:var(--ink-3)}
+.doc-id{border-collapse:collapse;font-size:11px;min-width:150px}
+.doc-id th,.doc-id td{border:1px solid var(--rule);padding:3px 8px}
+.doc-id th{background:var(--fill);font-weight:600;text-align:left;color:var(--ink-2);width:56px}
+.doc-id td{font-weight:700;text-align:right;color:var(--ink)}
+.doc-title{text-align:center;font-size:14.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin:14px 0 16px;padding-bottom:10px;border-bottom:1px solid var(--rule-2)}
+.doc-title small{display:block;font-size:11px;font-weight:500;letter-spacing:.04em;color:var(--ink-3);margin-top:2px;text-transform:none}
+
+/* --- Bloques: las "tarjetas" se vuelven secciones planas --- */
+.doc .card{background:none;border:0;border-radius:0;box-shadow:none;padding:0;margin-bottom:16px!important}
+.doc .grid{gap:12px}
+.doc .section-title,.doc h3.mb-3,.doc h3.mb-2,.doc .card > h3{display:block;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--ink);
+  background:var(--fill);border:1px solid var(--rule-2);border-left:3px solid var(--ink);padding:5px 10px;margin:0 0 8px!important}
+.doc .section-title h3,.doc .section-title h2{display:inline;font-size:inherit;font-weight:inherit;text-transform:inherit;letter-spacing:inherit;margin:0}
+.doc .section-title .n{background:none;color:var(--ink);padding:0;border-radius:0;font-size:inherit;font-weight:700}
+.doc .section-title .n{margin-right:6px}
+.doc .section-title .n::after{content:"."}
+.doc .section-title .badge{float:right}
+
+/* --- Datos tipo formulario --- */
+.doc .kv{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border-top:1px solid var(--rule);border-left:1px solid var(--rule)}
+.doc .tile{background:none;border:0;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);border-radius:0;padding:4px 8px}
+.doc .tile .k{font-size:9.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-3)}
+.doc .tile .v{font-size:12px;font-weight:600;color:var(--ink);margin:0}
+.doc .dv-row{grid-template-columns:34% 1fr;gap:0;padding:0;border:1px solid var(--rule-2);border-top:0;font-size:12px}
+.doc .dv-row > div{padding:4px 8px}
+.doc .dv-row .k{background:#FAFAFA;border-right:1px solid var(--rule-2);color:var(--ink-2);font-weight:500}
+.doc .section-title + .dv-row,.doc h3 + .small + .dv-row,.doc .dv-row:first-child{border-top:1px solid var(--rule-2)}
+.doc .data-view .dv-row:first-of-type{border-top:1px solid var(--rule-2)}
+.doc .muted{color:var(--ink-3)!important}
+
+/* --- Tablas --- */
+.doc .table{font-size:11.5px;border:1px solid var(--rule)}
+.doc .table th{background:var(--fill);color:var(--ink-2);font-size:10px;letter-spacing:.04em;padding:5px 7px;border:1px solid var(--rule)}
+.doc .table td{padding:5px 7px;border:1px solid var(--rule-2);color:var(--ink)}
+.doc .table tbody tr:hover td{background:none}
+.doc .table b{font-weight:600}
+
+/* --- Etiquetas: texto sobrio, sin color --- */
+.doc .badge,.doc .st{background:none!important;border:1px solid var(--rule)!important;color:var(--ink)!important;border-radius:2px;padding:1px 6px;font-size:10.5px;font-weight:600;box-shadow:none}
+.doc .st::before{display:none}
+
+/* --- Indicadores del reporte --- */
+.doc .grid.g-4{gap:0;border-left:1px solid var(--rule);border-top:1px solid var(--rule)}
+.doc .stat{border:0!important;border-right:1px solid var(--rule)!important;border-bottom:1px solid var(--rule)!important;padding:6px 10px!important;margin:0!important}
+.doc .stat .ic{display:none}
+.doc .stat .lbl{font-size:9.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-3)}
+.doc .stat .num{font-size:17px;font-weight:700;color:var(--ink);margin:1px 0}
+.doc .stat .foot{font-size:10px;color:var(--ink-3)}
+.doc .hbar{font-size:11.5px;margin-bottom:5px}
+.doc .hbar .track{height:7px;border:1px solid var(--rule-2);background:#fff;border-radius:0}
+.doc .hbar .track i{background:#4B5563!important;border-radius:0}
+.doc .progress{border:1px solid var(--rule-2);background:#fff;border-radius:0;height:9px}
+.doc .progress i{background:#4B5563;border-radius:0}
+.doc .av{display:none}
+.doc .doc-patient{border:1px solid var(--rule);padding:8px 10px;margin-bottom:16px}
+.doc .doc-patient h2{font-size:15px;font-weight:700}
+
+/* --- Odontograma en documento --- */
+.doc .odo-half.l{border-right-color:var(--ink)}.doc .odo-sep{border-top-color:var(--ink)}
+.doc .tooth .num{color:var(--ink-2)}
+.doc .legend{color:var(--ink-2);font-size:10.5px;justify-content:center}
+
+/* --- Separadores de anexos y pie --- */
+.doc-annex{border:1px solid var(--ink);padding:8px 12px;margin:0 0 14px;text-align:center}
+.doc-annex b{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.05em}
+.doc-annex span{font-size:11px;color:var(--ink-3)}
+.doc-note{font-size:10.5px;color:var(--ink-2);text-align:justify;border-top:1px solid var(--rule-2);padding-top:8px;margin-top:6px}
+.doc-sign{display:grid;grid-template-columns:1fr 1fr;gap:70px;margin:58px 30px 6px;text-align:center;font-size:11px;color:var(--ink-2);break-inside:avoid;page-break-inside:avoid}
+.doc-sign .line{display:block;border-top:1px solid var(--ink);margin-bottom:4px}
+.doc-sign small{display:block;color:var(--ink-3);font-size:10px}
+.doc-foot{margin-top:18px;padding-top:6px;border-top:1px solid var(--rule-2);font-size:9.5px;color:var(--ink-3);display:flex;justify-content:space-between;gap:10px}
+
+/* --- Barra de acciones sobre el documento --- */
+.doc-toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+
+/* --- Generación de PDF: el documento ocupa el ancho útil de la hoja A4 (≈695px) --- */
+.pdf-mode .doc{width:auto;max-width:none;border:0;box-shadow:none;padding:0;margin:0;font-size:11.5px}
+.pdf-mode .doc .odo-half{gap:2px;padding:0 6px}
+.pdf-mode .doc .tooth{width:34px}.pdf-mode .doc .tooth svg{width:30px;height:30px}.pdf-mode .doc .tooth.temp svg{width:26px;height:26px}
+.pdf-mode .doc .tooth .code{width:30px}
+.pdf-mode .print-sheet{max-width:none}
+.print-sheet{max-width:900px;margin:0 auto}
+
+@media print{
+  @page{size:A4;margin:14mm 13mm 16mm}
+  .doc{border:0;box-shadow:none;padding:0;font-size:11px}
+  .print-sheet{max-width:none}
+  .doc .card,.doc .tile,.doc tr,.doc .dv-row{break-inside:avoid}
+}
+@media (max-width:860px){
+  .doc{padding:20px 16px}
+  .doc .kv,.doc .grid.g-4{grid-template-columns:1fr 1fr}
+  .doc-head{flex-wrap:wrap}
+}

@@ -1,0 +1,99 @@
+{% extends '_pub_base.html' %}
+{% block titulo %}{{ esp.nombre }} · {{ CLINICA }} {{ CLINICA_SUB }}{% endblock %}
+{% block contenido %}
+{% set reservar = url_for('paciente.citas') if current_user.is_authenticated and current_user.rol == 'paciente' else url_for('auth.registro') %}
+
+<header class="esp-hero">
+  <div class="container">
+    <div class="migas mb-3"><a href="{{ url_for('publico') }}">Inicio</a> / <a href="{{ url_for('publico') }}#servicios">Especialidades</a> / <span>{{ esp.nombre }}</span></div>
+    <div class="d-flex align-items-center gap-3">
+      <span class="ic-big"><i class="bi {{ esp.icono }}"></i></span>
+      <div><span class="chip">Especialidad</span><h1>{{ esp.nombre }}</h1></div>
+    </div>
+    <p class="lead-txt">{{ esp.intro }}</p>
+  </div>
+</header>
+
+<section class="pb-5">
+  <div class="container">
+    <div class="row g-5">
+      <div class="col-lg-8">
+
+        <div class="esp-sec">
+          <h2><i class="bi bi-book"></i> ¿En qué consiste?</h2>
+          {% for parr in esp.que_es %}<p>{{ parr }}</p>{% endfor %}
+        </div>
+
+        <div class="esp-sec">
+          <h2><i class="bi bi-exclamation-circle"></i> ¿Cuándo acudir?</h2>
+          <p class="muted">Consulta con nosotros si presentas alguna de estas señales:</p>
+          <ul class="lista-ic">
+            {% for s in esp.sintomas %}<li><i class="bi bi-check2-circle"></i><span>{{ s }}</span></li>{% endfor %}
+          </ul>
+        </div>
+
+        <div class="esp-sec">
+          <h2><i class="bi bi-clipboard2-pulse"></i> Tratamientos que realizamos</h2>
+          <div class="row g-3">
+            {% for t, d in esp.procedimientos %}
+            <div class="col-md-6"><div class="proc"><b>{{ t }}</b><span class="muted small">{{ d }}</span></div></div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="esp-sec">
+          <h2><i class="bi bi-signpost-split"></i> ¿Cómo es el proceso?</h2>
+          <ol class="etapas">
+            {% for e in esp.etapas %}<li>{{ e }}</li>{% endfor %}
+          </ol>
+        </div>
+
+        <div class="esp-sec">
+          <h2><i class="bi bi-heart-pulse"></i> Cuidados y recomendaciones</h2>
+          <ul class="lista-ic">
+            {% for c in esp.cuidados %}<li><i class="bi bi-shield-check"></i><span>{{ c }}</span></li>{% endfor %}
+          </ul>
+        </div>
+
+        <div class="esp-sec">
+          <h2><i class="bi bi-question-circle"></i> Preguntas frecuentes</h2>
+          <div class="accordion faq" id="faq">
+            {% for q, r in esp.faq %}
+            <div class="accordion-item">
+              <h3 class="accordion-header">
+                <button class="accordion-button {{ 'collapsed' if not loop.first }}" type="button" data-bs-toggle="collapse" data-bs-target="#faq{{ loop.index }}">{{ q }}</button>
+              </h3>
+              <div id="faq{{ loop.index }}" class="accordion-collapse collapse {{ 'show' if loop.first }}" data-bs-parent="#faq">
+                <div class="accordion-body">{{ r }}</div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <p class="aviso mt-4">Esta información es orientativa. El diagnóstico y el plan de tratamiento se definen en la consulta, después de examinarte.</p>
+      </div>
+
+      <div class="col-lg-4">
+        <div class="esp-aside mt-lg-5">
+          <div class="aside-card">
+            <h3><i class="bi bi-calendar-check me-1"></i> ¿Necesitas atención en {{ esp.nombre }}?</h3>
+            <p class="muted small mt-2">Solicita tu cita en línea y te confirmamos el horario.</p>
+            <a href="{{ reservar }}" class="btn btn-primary w-100 mt-2"><i class="bi bi-calendar-check"></i> Solicitar cita</a>
+            {% if cfg('clinica_telefono') %}<p class="small muted mt-3 mb-0"><i class="bi bi-telephone"></i> {{ cfg('clinica_telefono') }}</p>{% endif %}
+            {% if cfg('clinica_horario') %}<p class="small muted mb-0"><i class="bi bi-clock"></i> {{ cfg('clinica_horario') }}</p>{% endif %}
+          </div>
+          <div class="aside-card mt-4">
+            <h3>Otras especialidades</h3>
+            <div class="otras mt-2">
+              {% for e in ESPECIALIDADES if e.slug != esp.slug %}
+              <a href="{{ url_for('especialidad', slug=e.slug) }}"><i class="bi {{ e.icono }}"></i>{{ e.nombre }}</a>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

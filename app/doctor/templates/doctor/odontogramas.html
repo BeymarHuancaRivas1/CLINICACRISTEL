@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% set nav = 'odontograma' %}{% set page_title = 'Odontograma' %}{% set top_title = 'Registro gráfico por pieza dental' %}
+{% block content %}
+<div class="page-head"><div><h1>Odontograma</h1><p>Selecciona un paciente para ver o actualizar su odontograma.</p></div></div>
+<form class="card filters mb-3"><input class="input grow" style="max-width:380px" name="q" value="{{ q }}" placeholder="⌕  Buscar paciente"><button class="btn btn-ghost">Buscar</button></form>
+<div class="grid g-3">
+  {% for p in pacientes %}
+    {% set d = p.odontograma.datos if p.odontograma else {} %}
+    <a class="link-card" style="margin:0" href="{{ url_for('doctor.odontograma', pid=p.id) }}">
+      <span class="av lg">{{ p.inicial }}</span>
+      <div><b>{{ p.nombre_completo }}</b><small>{{ d|length }} pieza(s) con registros{% if p.odontograma %} · {{ p.odontograma.actualizado|hace|lower }}{% endif %}</small></div>
+      <span class="arrow">→</span>
+    </a>
+  {% else %}<div class="empty">Sin pacientes.</div>{% endfor %}
+</div>
+{% endblock %}

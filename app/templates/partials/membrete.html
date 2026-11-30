@@ -1,0 +1,23 @@
+{# Membrete institucional para documentos imprimibles / PDF #}
+{% macro membrete(titulo, subtitulo=None, numero=None, fecha=None, etiqueta_num='N°') %}
+<header class="doc-head">
+  <div class="doc-logo"><div class="brand-logo doc-brand-logo"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 3.5c-2.4 0-4 1.9-4 4.4 0 2 .8 3.4 1.4 5 .6 1.7.7 3.4 1.1 5.1.3 1.4.9 2.5 1.9 2.5 1.2 0 1.5-1.4 1.8-2.8.3-1.5.7-3.2 2.3-3.2s2 1.7 2.3 3.2c.3 1.4.6 2.8 1.8 2.8 1 0 1.6-1.1 1.9-2.5.4-1.7.5-3.4 1.1-5.1.6-1.6 1.4-3 1.4-5 0-2.5-1.6-4.4-4-4.4-1.8 0-2.7 1-4.5 1s-2.7-1-4.5-1z"/></svg></div></div>
+  <div class="doc-inst">
+    <div class="l1">{{ CLINICA_INST }}</div>
+    <div class="l2">{{ CLINICA }} {{ CLINICA_SUB }}</div>
+    <div class="l3">{{ cfg('clinica_direccion') or '' }}{% if cfg('clinica_telefono') %} · Tel. {{ cfg('clinica_telefono') }}{% endif %}{% if cfg('clinica_email') %} · {{ cfg('clinica_email') }}{% endif %}</div>
+  </div>
+  <table class="doc-id">
+    {% if numero %}<tr><th>{{ etiqueta_num }}</th><td>{{ numero }}</td></tr>{% endif %}
+    {% if fecha %}<tr><th>Fecha</th><td>{{ fecha }}</td></tr>{% endif %}
+  </table>
+</header>
+<div class="doc-title">{{ titulo }}{% if subtitulo %}<small>{{ subtitulo }}</small>{% endif %}</div>
+{% endmacro %}
+
+{% macro firmas(izq='Firma del paciente o responsable', der='Firma y sello del odontólogo(a)', nota_izq=None, nota_der=None) %}
+<div class="doc-sign">
+  <div><span class="line"></span>{{ izq }}{% if nota_izq %}<small>{{ nota_izq }}</small>{% endif %}</div>
+  <div><span class="line"></span>{{ der }}{% if nota_der %}<small>{{ nota_der }}</small>{% endif %}</div>
+</div>
+{% endmacro %}

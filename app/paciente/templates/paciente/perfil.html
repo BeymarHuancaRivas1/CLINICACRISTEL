@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% set nav = 'perfil' %}{% set page_title = 'Mi perfil' %}{% set top_sub = 'Portal del paciente' %}
+{% block content %}
+<div class="page-head"><div><h1>Mi perfil</h1><p>Mantén actualizados tus datos de contacto.</p></div></div>
+<div class="grid g-main">
+  <form class="card" method="post">
+    <h2 class="mb-3">Datos de contacto</h2>
+    <div class="form-grid">
+      <div class="w-2"><label class="lbl">Correo electrónico</label><input class="input" type="email" name="email" value="{{ current_user.email }}"></div>
+      <div class="w-2"><label class="lbl">Teléfono</label><input class="input" name="telefono" value="{{ p.telefono or '' }}"></div>
+      <div class="w-4"><label class="lbl">Dirección</label><input class="input" name="direccion" value="{{ p.direccion or '' }}"></div>
+      <div class="w-2"><label class="lbl">Ocupación</label><input class="input" name="ocupacion" value="{{ p.ocupacion or '' }}"></div>
+      <div class="w-1"><label class="lbl">Estado civil</label><input class="input" name="estado_civil" value="{{ p.estado_civil or '' }}"></div>
+      <div class="w-1"><label class="lbl">Grado de instrucción</label><input class="input" name="grado_instruccion" value="{{ p.grado_instruccion or '' }}"></div>
+      <div class="w-2"><label class="lbl">Contacto de emergencia</label><input class="input" name="emergencia_contacto" value="{{ p.emergencia_contacto or '' }}"></div>
+      <div class="w-2"><label class="lbl">Teléfono de emergencia</label><input class="input" name="emergencia_telefono" value="{{ p.emergencia_telefono or '' }}"></div>
+    </div>
+    <div class="flex mt-3" style="justify-content:flex-end"><a class="btn btn-ghost" href="{{ url_for('auth.cuenta') }}">Cambiar contraseña</a><button class="btn btn-primary">Guardar cambios</button></div>
+  </form>
+  <div class="card">
+    <div class="flex"><div class="av xl">{{ p.inicial }}</div><div><h2>{{ p.nombre_completo }}</h2><div class="small muted">Paciente desde {{ p.creado.date()|fcorta }}</div></div></div>
+    <div class="data-view mt-3">
+      <div class="dv-row" style="grid-template-columns:120px 1fr"><span class="k">CI</span><span>{{ p.ci or '—' }}</span></div>
+      <div class="dv-row" style="grid-template-columns:120px 1fr"><span class="k">Nacimiento</span><span>{{ p.fecha_nacimiento|fcorta }}</span></div>
+      <div class="dv-row" style="grid-template-columns:120px 1fr"><span class="k">Edad</span><span>{{ p.edad if p.edad is not none else '—' }}</span></div>
+      <div class="dv-row" style="grid-template-columns:120px 1fr;border:0"><span class="k">Sexo</span><span>{{ {'F':'Femenino','M':'Masculino'}.get(p.sexo,'—') }}</span></div>
+    </div>
+    <p class="tiny muted mt-2">Para corregir nombre, CI o fecha de nacimiento, solicítalo en tu próxima consulta.</p>
+  </div>
+</div>
+{% endblock %}

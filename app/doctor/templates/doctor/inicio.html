@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% from 'partials/comunes.html' import badge_cita %}
+{% set nav = 'inicio' %}{% set page_title = 'Panel general' %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ saludo() }}, {{ current_user.nombre }}</h1><p>Este es el resumen de actividad de hoy · {{ hoy|flarga }}.</p></div>
+  <div class="flex"><a class="btn btn-ghost" href="{{ url_for('doctor.paciente_nuevo') }}"><i class="bi bi-plus-lg"></i> Paciente</a><a class="btn btn-primary" href="{{ url_for('doctor.agenda') }}#nueva"><i class="bi bi-plus-lg"></i> Nueva cita</a></div>
+</div>
+
+<div class="grid g-4">
+  <div class="card stat c-confirmada"><span class="ic"><i class="bi bi-calendar2-heart"></i></span><div class="lbl">Citas de hoy</div><div class="num">{{ stats.hoy }}</div>
+    <div class="foot">{% set d = stats.hoy - ayer %}{{ ('+' if d >= 0 else '') ~ d }} respecto a ayer</div></div>
+  <div class="card stat c-pendiente"><span class="ic"><i class="bi bi-hourglass-split"></i></span><div class="lbl">Por confirmar</div><div class="num">{{ stats.pendientes }}</div><div class="foot"><a href="{{ url_for('doctor.solicitudes') }}">Requieren seguimiento →</a></div></div>
+  <div class="card stat c-atendida"><span class="ic"><i class="bi bi-people"></i></span><div class="lbl">Pacientes</div><div class="num">{{ '{:,}'.format(stats.pacientes).replace(',', '.') }}</div><div class="foot">Registro activo</div></div>
+  <div class="card stat c-espera"><span class="ic"><i class="bi bi-clipboard2-pulse"></i></span><div class="lbl">Tratamientos</div><div class="num">{{ stats.tratamientos }}</div><div class="foot">Planificados o en curso</div></div>
+</div>
+
+<div class="grid g-main mt-3">
+  <div class="card">
+    <div class="card-head"><div><h2>Citas de hoy</h2><p>{{ hoy|flarga }}</p></div><a href="{{ url_for('doctor.agenda') }}" class="small"><b>Ver agenda →</b></a></div>
+    {% if citas_hoy %}
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Hora</th><th>Paciente</th><th>Atención</th><th>Estado</th><th></th></tr></thead>
+      <tbody>{% for c in citas_hoy %}
+        <tr><td><b>{{ c.hora }}</b></td>
+          <td><a class="who" href="{{ url_for('doctor.expediente', pid=c.paciente.id) }}" style="color:inherit"><span class="av">{{ c.paciente.inicial }}</span>{{ c.paciente.nombre_completo }}</a></td>
+          <td class="muted">{{ c.motivo or c.area }}</td><td>{{ badge_cita(c) }}</td>
+          <td class="right">{% if c.estado != 'atendida' %}<a class="btn btn-soft btn-sm" href="{{ url_for('doctor.expediente', pid=c.paciente.id, tab='evoluciones', cita=c.id) }}">Atender</a>{% endif %}</td></tr>
+      {% endfor %}</tbody></table></div>
+    {% else %}<div class="empty"><div class="ico"><i class="bi bi-calendar"></i></div>No hay citas programadas para hoy.</div>{% endif %}
+  </div>
+  <div class="card">
+    <div class="card-head"><div><h2>Actividad semanal</h2><p>Citas programadas</p></div></div>
+    {% set total = semana|sum(attribute=1) %}{% set mx = [semana|map(attribute=1)|max, 1]|max %}
+    <div class="flex" style="align-items:baseline"><span style="font-size:30px;font-weight:700">{{ total }}</span><span class="muted">atenciones esta semana</span></div>
+    <div class="bars">{% for l, n, es_hoy in semana %}<div class="bar {{ 'hl' if es_hoy }}" title="{{ n }} citas"><i style="height:{{ (n / mx * 100)|round|int if n else 4 }}%"></i><span>{{ l }}</span></div>{% endfor %}</div>
+  </div>
+</div>
+
+<div class="grid g-2 mt-3">
+  <div class="card">
+    <div class="card-head"><h2>Próximas citas</h2></div>
+    {% for c in proximas %}
+      <div class="flex between" style="padding:9px 0;border-bottom:1px solid var(--line-2)">
+        <div class="flex"><span class="av">{{ c.paciente.inicial }}</span><div><b>{{ c.paciente.nombre_completo }}</b><div class="small muted">{{ c.fecha|fcorta }} · {{ c.hora }} · {{ c.motivo or c.area }}</div></div></div>{{ badge_cita(c) }}</div>
+    {% else %}<div class="empty">Sin próximas citas.</div>{% endfor %}
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Actividad reciente</h2></div>
+    {% for a in actividad %}
+      <div style="padding:8px 0;border-bottom:1px solid var(--line-2)"><div>{{ a.mensaje }}</div><div class="tiny muted">{{ a.fecha|hace }} · {{ a.modulo|capitalize }}</div></div>
+    {% else %}<div class="empty">Sin actividad.</div>{% endfor %}
+  </div>
+</div>
+{% endblock %}

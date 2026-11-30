@@ -1,0 +1,108 @@
+{# Macros para formularios clínicos definidos en app/clinico/esquemas.py #}
+
+{% macro campo(c, datos) %}
+  {% set v = datos.get(c.k) if datos else None %}
+  <div class="w-{{ c.w|default(4) }}">
+  {% if c.t in ['sino', 'patologicos'] %}
+    <div class="lbl">{{ c.l }}</div>
+    <div class="table-wrap">
+    <table class="sn-table">
+      <thead><tr><th></th><th>Sí / No</th><th>Observaciones</th>{% if c.t == 'patologicos' %}<th>Familiares</th>{% endif %}</tr></thead>
+      <tbody>
+      {% for fila in c.filas %}
+        {% set fv = (v or {}).get(loop.index0|string, {}) %}
+        <tr>
+          <td>{{ fila }}</td>
+          <td><div class="sn">
+            <label><input type="radio" name="f_{{ c.k }}_{{ loop.index0 }}_sn" value="SI" {{ 'checked' if fv.sn=='SI' }}><span>SI</span></label>
+            <label><input type="radio" name="f_{{ c.k }}_{{ loop.index0 }}_sn" value="NO" {{ 'checked' if fv.sn=='NO' }}><span>NO</span></label>
+          </div></td>
+          <td><input class="input" name="f_{{ c.k }}_{{ loop.index0 }}_obs" value="{{ fv.obs or '' }}"></td>
+          {% if c.t == 'patologicos' %}<td><input class="input" name="f_{{ c.k }}_{{ loop.index0 }}_fam" value="{{ fv.fam or '' }}" placeholder="Ej. madre, padre…"></td>{% endif %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  {% else %}
+    <label class="lbl">{{ c.l }}</label>
+    {% if c.t == 'textarea' %}
+      <textarea class="input" name="f_{{ c.k }}">{{ v or '' }}</textarea>
+    {% elif c.t == 'radio' %}
+      <div class="opts">
+        {% for o in c.o %}<label class="opt"><input type="radio" name="f_{{ c.k }}" value="{{ o }}" {{ 'checked' if v==o }}><span>{{ o }}</span></label>{% endfor %}
+        <label class="opt"><input type="radio" name="f_{{ c.k }}" value="" {{ 'checked' if not v }}><span style="color:var(--muted-2)">—</span></label>
+      </div>
+    {% elif c.t == 'checks' %}
+      <div class="opts">
+        {% for o in c.o %}<label class="opt"><input type="checkbox" name="f_{{ c.k }}" value="{{ o }}" {{ 'checked' if v and o in v }}><span>{{ o }}</span></label>{% endfor %}
+      </div>
+    {% elif c.t in ['num', 'text', 'date'] %}
+      {% if c.u %}<div class="input-unit">{% endif %}
+      <input class="input" name="f_{{ c.k }}" value="{{ v or '' }}"
+             type="{{ 'date' if c.t=='date' else ('number' if c.t=='num' else 'text') }}" {{ 'step=any' if c.t=='num' }}>
+      {% if c.u %}<span>{{ c.u }}</span></div>{% endif %}
+    {% endif %}
+  {% endif %}
+  </div>
+{% endmacro %}
+
+{% macro formulario(esquema, datos, sexo=None) %}
+  {% for s in esquema %}
+    {% if not s.solo or not sexo or s.solo == sexo %}
+    <section class="card section mb-3" id="sec-{{ s.id }}">
+      <div class="section-title">{% if s.n %}<span class="n">{{ s.n }}</span>{% endif %}<h2>{{ s.titulo }}</h2>
+        {% if s.solo %}<span class="badge b-purple">Solo pacientes de sexo femenino</span>{% endif %}</div>
+      <div class="form-grid">
+        {% for c in s.campos %}{{ campo(c, datos) }}{% endfor %}
+      </div>
+    </section>
+    {% endif %}
+  {% endfor %}
+{% endmacro %}
+
+{% macro indice(esquema, extra=[], fin=[]) %}
+  <nav class="form-index">
+    <div class="upper" style="padding:4px 9px 8px">Secciones</div>
+    {% for n, id, t in extra %}<a href="#{{ id }}"><b>{{ n }}</b>{{ t }}</a>{% endfor %}
+    {% for s in esquema %}<a href="#sec-{{ s.id }}"><b>{{ s.n or '·' }}</b>{{ s.titulo }}</a>{% endfor %}
+    {% for n, id, t in fin %}<a href="#{{ id }}"><b>{{ n }}</b>{{ t }}</a>{% endfor %}
+  </nav>
+{% endmacro %}
+
+{# ---------- Vista de solo lectura ---------- #}
+{% macro valor(c, v) %}
+  {% if c.t in ['sino','patologicos'] %}
+    {% set filas = [] %}
+    {% for fila in c.filas %}{% set fv = (v or {}).get(loop.index0|string, {}) %}{% if fv.sn or fv.obs or fv.fam %}{% set _ = filas.append((fila, fv)) %}{% endif %}{% endfor %}
+    {% if filas %}
+      <table class="table" style="margin-top:2px">
+        <thead><tr><th>Ítem</th><th>Sí/No</th><th>Observación</th>{% if c.t=='patologicos' %}<th>Familiares</th>{% endif %}</tr></thead>
+        <tbody>{% for f, fv in filas %}<tr><td>{{ f }}</td>
+          <td>{% if fv.sn %}<span class="badge {{ 'b-rose' if fv.sn=='SI' else 'b-green' }}">{{ fv.sn }}</span>{% endif %}</td>
+          <td>{{ fv.obs }}</td>{% if c.t=='patologicos' %}<td>{{ fv.fam }}</td>{% endif %}</tr>{% endfor %}</tbody>
+      </table>
+    {% else %}<span class="muted">Sin datos registrados</span>{% endif %}
+  {% elif c.t == 'checks' %}
+    {% if v %}{% for x in v %}<span class="badge b-teal" style="margin:0 4px 4px 0">{{ x }}</span>{% endfor %}{% else %}<span class="muted">—</span>{% endif %}
+  {% else %}
+    {% if v %}{{ v }}{% if c.u %} {{ c.u }}{% endif %}{% else %}<span class="muted">—</span>{% endif %}
+  {% endif %}
+{% endmacro %}
+
+{% macro vista(esquema, datos, sexo=None, compacto=False) %}
+  {% for s in esquema %}
+    {% if not s.solo or not sexo or s.solo == sexo %}
+    <section class="card mb-3 data-view">
+      <div class="section-title" style="margin-bottom:8px">{% if s.n %}<span class="n">{{ s.n }}</span>{% endif %}<h3>{{ s.titulo }}</h3></div>
+      {% for c in s.campos %}
+        {% if c.t in ['sino','patologicos'] %}
+          <div style="padding:8px 0"><div class="k small muted mb-2">{{ c.l }}</div>{{ valor(c, datos.get(c.k)) }}</div>
+        {% else %}
+          <div class="dv-row"><div class="k">{{ c.l }}</div><div>{{ valor(c, datos.get(c.k)) }}</div></div>
+        {% endif %}
+      {% endfor %}
+    </section>
+    {% endif %}
+  {% endfor %}
+{% endmacro %}

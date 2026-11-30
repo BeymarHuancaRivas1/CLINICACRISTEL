@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% set page_title = 'Mi cuenta' %}{% set top_sub = 'Seguridad de acceso' %}
+{% block content %}
+<div class="page-head"><div><h1>Cambiar contraseña</h1><p>Actualiza la contraseña de tu cuenta ({{ current_user.email }}).</p></div></div>
+<div class="card" style="max-width:480px">
+  <form method="post">
+    <label class="lbl">Contraseña actual</label><input class="input" type="password" name="actual" required>
+    <label class="lbl mt-2">Nueva contraseña</label><input class="input" type="password" name="nueva" minlength="6" required>
+    <label class="lbl mt-2">Repetir nueva contraseña</label><input class="input" type="password" name="nueva2" minlength="6" required>
+    <button class="btn btn-primary mt-3">Guardar</button>
+  </form>
+</div>
+{% endblock %}

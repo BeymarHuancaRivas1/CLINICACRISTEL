@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% from 'partials/clinico.html' import vista %}
+{% from 'partials/odontograma.html' import odontograma %}
+{% from 'partials/membrete.html' import membrete, firmas with context %}
+{% set nav = 'historias' if editable else 'historial' %}{% set page_title = 'Ficha de admisión N° ' ~ fi.numero %}{% set top_title = 'Clínica de admisión · Ficha odontológica' %}
+{% block content %}
+<div class="print-sheet">
+<div class="no-print doc-toolbar">
+  <a class="back" style="margin:0" href="{{ url_for('doctor.expediente', pid=p.id, tab='historias') if editable else url_for('paciente.historial') }}"><i class="bi bi-arrow-left"></i> Volver</a>
+  <div class="flex">
+    <button class="btn btn-ghost btn-sm" onclick="window.print()"><i class="bi bi-printer"></i> Imprimir</button>
+    <button class="btn btn-primary btn-sm" onclick="descargarPDF('#documento', 'ficha_{{ fi.numero }}_{{ p.apellidos|replace(' ','_') }}.pdf', this)"><i class="bi bi-download"></i> Descargar PDF</button>
+    {% if editable %}<a class="btn btn-soft btn-sm" href="{{ url_for('doctor.ficha_editar', fid=fi.id) }}"><i class="bi bi-pencil"></i> Editar</a>{% endif %}
+  </div>
+</div>
+<div id="documento" class="doc">
+{{ membrete('Ficha odontológica de admisión', 'Clínica de admisión', fi.numero, fi.fecha|fcorta) }}
+<div class="card">
+  <div class="kv">
+    <div class="tile" style="grid-column:span 2"><div class="k">Paciente</div><div class="v">{{ p.apellidos }}, {{ p.nombres }}</div></div>
+    <div class="tile"><div class="k">Edad / Sexo</div><div class="v">{{ p.edad if p.edad is not none else '—' }} · {{ p.sexo or '—' }}</div></div>
+    <div class="tile"><div class="k">Fecha de nacimiento</div><div class="v">{{ p.fecha_nacimiento|fcorta }}</div></div>
+    <div class="tile"><div class="k">Estado civil</div><div class="v">{{ p.estado_civil or '—' }}</div></div>
+    <div class="tile"><div class="k">Ocupación</div><div class="v">{{ p.ocupacion or '—' }}</div></div>
+    <div class="tile" style="grid-column:span 2"><div class="k">Dirección</div><div class="v">{{ p.direccion or '—' }}</div></div>
+    <div class="tile"><div class="k">Fecha de ficha</div><div class="v">{{ fi.fecha|fcorta }}</div></div>
+    <div class="tile"><div class="k">Docente responsable</div><div class="v">{{ fi.docente or '—' }}</div></div>
+    <div class="tile"><div class="k">C.I.</div><div class="v">{{ p.ci or '—' }}</div></div>
+    <div class="tile"><div class="k">Teléfono</div><div class="v">{{ p.telefono or '—' }}</div></div>
+  </div>
+</div>
+{{ vista(FICHA[:-1], fi.datos or {}) }}
+<section class="card mb-3 avoid-break" style="break-inside:avoid">
+  <div class="section-title"><h3>Odontograma</h3></div>
+  {{ odontograma(fi.odontograma or {}, editable=False, name=None, panel=False, uid='odo-f') }}
+</section>
+{{ vista(FICHA[-1:], fi.datos or {}) }}
+{{ firmas(nota_izq='C.I. ' ~ (p.ci or '...................'), nota_der=fi.docente or None) }}
+<div class="doc-foot"><span>{{ CLINICA }} {{ CLINICA_SUB }} · Documento confidencial</span><span>Ficha de admisión N° {{ fi.numero }}</span></div>
+</div>
+</div>
+{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/documento.css') }}">{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/html2pdf/html2pdf.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/pdf.js') }}"></script>
+{% endblock %}

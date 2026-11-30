@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% set nav = 'usuarios' %}{% set page_title = 'Usuarios' %}{% set top_sub = 'Administración del sistema' %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Usuarios y accesos</h1><p>Gestiona las cuentas de administradores, el odontólogo(a) y los pacientes.</p></div>
+  <a class="btn btn-primary btn-lg" href="{{ url_for('admin.usuario_nuevo') }}"><i class="bi bi-plus-lg"></i> Nuevo usuario</a>
+</div>
+<div class="tabs" style="margin-top:0">
+  <a href="?" class="{{ 'active' if not rol }}">Todos <span class="badge b-gray">{{ conteo.values()|sum }}</span></a>
+  {% for k, v in [('admin','Administradores'),('doctor','Odontólogo(a)'),('paciente','Pacientes')] %}
+    <a href="?rol={{ k }}" class="{{ 'active' if rol==k }}">{{ v }} <span class="badge b-gray">{{ conteo[k] }}</span></a>
+  {% endfor %}
+</div>
+<form class="card filters mb-3"><input type="hidden" name="rol" value="{{ rol }}"><input class="input grow" style="max-width:360px" name="q" value="{{ q }}" placeholder="⌕  Buscar por nombre o correo"><button class="btn btn-ghost">Buscar</button></form>
+<div class="card">
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Usuario</th><th>Correo</th><th>Rol</th><th>Último acceso</th><th>Estado</th><th></th></tr></thead>
+    <tbody>{% for u in usuarios %}<tr>
+      <td><div class="who"><span class="av">{{ u.inicial }}</span>{{ u.nombre }}{% if u.id == current_user.id %} <span class="badge b-gray">Tú</span>{% endif %}</div></td>
+      <td class="muted">{{ u.email }}</td>
+      <td><span class="badge {{ {'admin':'b-purple','doctor':'b-blue','paciente':'b-teal'}[u.rol] }}">{{ u.rol_nombre }}</span></td>
+      <td class="muted small">{{ u.ultimo_acceso|hace if u.ultimo_acceso else 'Nunca' }}</td>
+      <td><span class="badge {{ 'b-green' if u.activo else 'b-gray' }}">{{ 'Activo' if u.activo else 'Inactivo' }}</span></td>
+      <td class="right"><div class="flex" style="justify-content:flex-end">
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('admin.usuario_editar', uid=u.id) }}">Editar</a>
+        <form method="post" action="{{ url_for('admin.usuario_restablecer', uid=u.id) }}" data-confirm="¿Generar una contraseña temporal para {{ u.nombre }}?"><button class="btn btn-ghost btn-sm" title="Restablecer contraseña">🔑</button></form>
+        {% if u.id != current_user.id %}
+        <form method="post" action="{{ url_for('admin.usuario_estado', uid=u.id) }}"><button class="btn btn-sm {{ 'btn-danger' if u.activo else 'btn-soft' }}">{{ 'Desactivar' if u.activo else 'Activar' }}</button></form>
+        {% endif %}
+      </div></td>
+    </tr>{% else %}<tr><td colspan="6"><div class="empty">Sin resultados.</div></td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}

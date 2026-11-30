@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% set nav = 'pacientes' %}{% set page_title = 'Pacientes' %}{% set top_title = 'Directorio y seguimiento' %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Pacientes</h1><p>Consulta y administra los expedientes de la clínica.</p></div>
+  <a class="btn btn-primary btn-lg" href="{{ url_for('doctor.paciente_nuevo') }}"><i class="bi bi-plus-lg"></i> Registrar paciente</a>
+</div>
+<form class="card filters mb-3">
+  <input class="input grow" style="max-width:340px" name="q" value="{{ q }}" placeholder="⌕  Buscar por nombre o documento">
+  <span class="small muted">Estado</span>
+  <select class="input" style="width:150px" name="estado" onchange="this.form.submit()">
+    <option value="activos" {{ 'selected' if estado=='activos' }}>Activos</option>
+    <option value="inactivos" {{ 'selected' if estado=='inactivos' }}>Inactivos</option>
+    <option value="todos" {{ 'selected' if estado=='todos' }}>Todos</option>
+  </select>
+  <span class="small muted">Ordenar por</span>
+  <select class="input" style="width:160px" name="orden" onchange="this.form.submit()">
+    <option value="recientes" {{ 'selected' if orden=='recientes' }}>Más recientes</option>
+    <option value="nombre" {{ 'selected' if orden=='nombre' }}>Apellido (A-Z)</option>
+  </select>
+  <span class="small muted" style="margin-left:auto">{{ '{:,}'.format(page.total).replace(',', '.') }} registros</span>
+</form>
+
+<div class="card">
+  {% if page.items %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Paciente</th><th>Documento</th><th>Edad</th><th>Teléfono</th><th>Última visita</th><th>Estado</th><th></th></tr></thead>
+    <tbody>
+    {% for p in page.items %}
+      <tr>
+        <td><a class="who" style="color:inherit" href="{{ url_for('doctor.expediente', pid=p.id) }}"><span class="av">{{ p.inicial }}</span>{{ p.nombre_completo }}</a></td>
+        <td class="muted">{{ p.ci_oculto }}</td>
+        <td class="muted">{{ p.edad ~ ' años' if p.edad is not none else '—' }}</td>
+        <td class="muted">{{ p.telefono or '—' }}</td>
+        <td class="muted">{{ p.ultima_atencion|fcorta }}</td>
+        <td>{% if not p.activo %}<span class="badge b-gray">Inactivo</span>{% elif not p.historias and not p.fichas %}<span class="badge b-amber">Sin historia</span>{% else %}<span class="badge b-green">Activo</span>{% endif %}
+            {% if p.usuario %}<span class="badge b-teal" title="Tiene cuenta en línea">En línea</span>{% endif %}</td>
+        <td class="right"><a class="btn btn-ghost btn-sm" href="{{ url_for('doctor.expediente', pid=p.id) }}">Abrir</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <div class="flex between mt-2 small muted">
+    <span>Mostrando {{ (page.page-1)*page.per_page + 1 }}–{{ (page.page-1)*page.per_page + page.items|length }} de {{ page.total }} pacientes</span>
+    <span class="flex">
+      {% for n in page.iter_pages() %}
+        {% if n %}<a class="btn btn-sm {{ 'btn-soft' if n == page.page else 'btn-ghost' }}" href="{{ url_for('doctor.pacientes', page=n, q=q, estado=estado, orden=orden) }}">{{ n }}</a>{% else %}…{% endif %}
+      {% endfor %}
+    </span>
+  </div>
+  {% else %}
+    <div class="empty"><div class="ico"><i class="bi bi-search-heart"></i></div>No se encontraron pacientes{{ ' para “' ~ q ~ '”' if q }}.<br><a href="{{ url_for('doctor.paciente_nuevo') }}">Registrar un paciente nuevo</a></div>
+  {% endif %}
+</div>
+{% endblock %}

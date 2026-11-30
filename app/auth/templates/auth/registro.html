@@ -1,0 +1,28 @@
+{% extends 'auth/_auth_layout.html' %}
+{% set page_title = 'Crear cuenta' %}
+{% block auth %}
+<div class="auth-card wide">
+  <h2>Crear cuenta de paciente</h2>
+  <p class="muted mt-1">Regístrate para solicitar citas y consultar tu historial. Si ya fuiste atendido(a), usa el mismo CI y tu expediente se vinculará automáticamente.</p>
+  <form method="post" class="form-grid mt-3" style="grid-template-columns:1fr 1fr">
+    <div><label class="lbl">Nombres *</label><input class="input" name="nombres" required value="{{ f.get('nombres','') }}"></div>
+    <div><label class="lbl">Apellidos *</label><input class="input" name="apellidos" required value="{{ f.get('apellidos','') }}"></div>
+    <div><label class="lbl">Cédula de identidad (CI) *</label><input class="input" name="ci" required value="{{ f.get('ci','') }}"></div>
+    <div><label class="lbl">Fecha de nacimiento</label><input class="input" type="date" name="fecha_nacimiento" value="{{ f.get('fecha_nacimiento','') }}"></div>
+    <div><label class="lbl">Sexo</label>
+      <div class="opts">
+        <label class="opt"><input type="radio" name="sexo" value="F" {{ 'checked' if f.get('sexo')=='F' }}><span>Femenino</span></label>
+        <label class="opt"><input type="radio" name="sexo" value="M" {{ 'checked' if f.get('sexo')=='M' }}><span>Masculino</span></label>
+      </div></div>
+    <div><label class="lbl">Teléfono</label><input class="input" name="telefono" value="{{ f.get('telefono','') }}"></div>
+    <div style="grid-column:span 2"><label class="lbl">Correo electrónico *</label><input class="input" type="email" name="email" required value="{{ f.get('email','') }}"></div>
+    <div><label class="lbl">Contraseña *</label><input class="input" type="password" name="password" minlength="6" required></div>
+    <div><label class="lbl">Repetir contraseña *</label><input class="input" type="password" name="password2" minlength="6" required></div>
+    <div style="grid-column:span 2">
+      <label class="check"><input type="checkbox" required> Acepto que mis datos queden reservados en la historia clínica y amparados en el secreto profesional.</label>
+    </div>
+    <div style="grid-column:span 2"><button class="btn btn-primary btn-block btn-lg">Crear mi cuenta</button></div>
+  </form>
+  <p class="center small mt-2">¿Ya tienes cuenta? <a href="{{ url_for('auth.login') }}"><b>Inicia sesión</b></a></p>
+</div>
+{% endblock %}

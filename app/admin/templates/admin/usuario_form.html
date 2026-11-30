@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% set nav = 'usuarios' %}{% set page_title = 'Editar usuario' if u else 'Nuevo usuario' %}{% set top_sub = 'Administración del sistema' %}
+{% block content %}
+<a class="back" href="{{ url_for('admin.usuarios') }}">‹ Volver a usuarios</a>
+<div class="page-head"><div><h1>{{ page_title }}</h1><p>{% if u %}{{ u.rol_nombre }} · creado {{ u.creado.date()|fcorta }}{% else %}Crea un acceso para el personal o un paciente.{% endif %}</p></div></div>
+<form method="post" class="card" style="max-width:720px">
+  {% if not u %}
+    <label class="lbl">Tipo de acceso</label>
+    <div class="opts mb-3">
+      <label class="opt"><input type="radio" name="rol" value="paciente" {{ 'checked' if f.get('rol','paciente')=='paciente' }} onchange="toggleRol()"><span>Paciente</span></label>
+      <label class="opt"><input type="radio" name="rol" value="admin" {{ 'checked' if f.get('rol')=='admin' }} onchange="toggleRol()"><span>Administrador</span></label>
+      <label class="opt" title="{{ 'Ya existe un odontólogo en el sistema' if hay_doctor }}"><input type="radio" name="rol" value="doctor" {{ 'disabled' if hay_doctor }} onchange="toggleRol()"><span {{ 'style=opacity:.45' if hay_doctor }}>Odontólogo(a){{ ' · ya registrado' if hay_doctor }}</span></label>
+    </div>
+  {% endif %}
+  <div class="form-grid" style="grid-template-columns:1fr 1fr">
+    <div><label class="lbl">Nombre completo</label><input class="input" name="nombre" required value="{{ u.nombre if u else (f.get('nombre') or (pre.nombre_completo if pre else '')) }}"></div>
+    <div><label class="lbl">Correo electrónico</label><input class="input" type="email" name="email" required value="{{ u.email if u else f.get('email','') }}"></div>
+    <div><label class="lbl">Teléfono</label><input class="input" name="telefono" value="{{ (u.telefono or '') if u else (f.get('telefono') or (pre.telefono if pre else '') or '') }}"></div>
+    {% if not u %}<div data-rol="paciente"><label class="lbl">CI del paciente</label><input class="input" name="ci" value="{{ f.get('ci') or (pre.ci if pre else '') or '' }}"><span class="tiny muted">Si ya tiene expediente, se vincula automáticamente.</span></div>{% endif %}
+    {% if not u or u.rol == 'doctor' %}<div data-rol="doctor"><label class="lbl">Especialidad</label><input class="input" name="especialidad" value="{{ (u.especialidad or '') if u else f.get('especialidad','') }}"></div>{% endif %}
+    <div><label class="lbl">{{ 'Nueva contraseña (dejar vacío para no cambiar)' if u else 'Contraseña' }}</label><input class="input" type="password" name="password" minlength="6" {{ '' if u else 'required' }}></div>
+  </div>
+  {% if u and u.id != current_user.id %}<label class="check mt-3"><input type="checkbox" name="activo" {{ 'checked' if u.activo }}> Cuenta activa</label>{% endif %}
+  <div class="flex mt-3 between">
+    <div>{% if u and u.id != current_user.id and u.rol != 'doctor' %}
+      <button form="del" class="btn btn-danger">Eliminar cuenta</button>{% endif %}</div>
+    <div class="flex"><a class="btn btn-ghost" href="{{ url_for('admin.usuarios') }}">Cancelar</a><button class="btn btn-primary">Guardar</button></div>
+  </div>
+</form>
+{% if u %}<form id="del" method="post" action="{{ url_for('admin.usuario_eliminar', uid=u.id) }}" data-confirm="¿Eliminar la cuenta de {{ u.nombre }}? El expediente clínico se conservará."></form>{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+  function toggleRol() {
+    const r = (document.querySelector('[name=rol]:checked') || {}).value;
+    document.querySelectorAll('[data-rol]').forEach(el => {
+      {% if not u %}el.classList.toggle('hidden', el.dataset.rol !== r);{% endif %}
+    });
+  }
+  toggleRol();
+</script>
+{% endblock %}

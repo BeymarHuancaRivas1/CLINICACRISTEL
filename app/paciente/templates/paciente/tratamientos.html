@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% from 'partials/comunes.html' import badge_trat %}
+{% set nav = 'tratamientos' %}{% set page_title = 'Mis tratamientos' %}{% set top_sub = 'Portal del paciente' %}
+{% block content %}
+<div class="page-head"><div><h1>Mis tratamientos</h1><p>Plan de tratamiento definido por tu odontólogo(a).</p></div></div>
+{% set total = p.tratamientos|length %}{% set hechos = p.tratamientos|selectattr('estado','equalto','completado')|list|length %}
+<div class="grid g-3 mb-3">
+  <div class="card stat"><div class="lbl">Total</div><div class="num">{{ total }}</div></div>
+  <div class="card stat"><div class="lbl">Completados</div><div class="num">{{ hechos }}</div></div>
+  <div class="card stat"><div class="lbl">Avance</div><div class="num">{{ (100 * hechos / total)|round|int if total else 0 }}%</div>
+    <div class="progress"><i style="width:{{ (100 * hechos / total) if total else 0 }}%"></i></div></div>
+</div>
+<div class="card">
+  {% if p.tratamientos %}
+  <div class="table-wrap"><table class="table"><thead><tr><th>Tratamiento</th><th>Área</th><th>Pieza</th><th>Sesiones</th><th>Costo estimado</th><th>Estado</th></tr></thead><tbody>
+    {% for t in p.tratamientos %}<tr><td><b>{{ t.descripcion }}</b></td><td class="small">{{ t.area }}</td><td>{{ t.pieza or '—' }}</td><td>{{ t.sesiones }}</td><td>Bs {{ '%.0f'|format(t.costo or 0) }}</td><td>{{ badge_trat(t) }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  <div class="right mt-2"><b>Total estimado: Bs {{ '%.0f'|format(p.tratamientos|sum(attribute='costo')) }}</b></div>
+  {% else %}<div class="empty">Aún no tienes un plan de tratamiento.</div>{% endif %}
+</div>
+{% endblock %}

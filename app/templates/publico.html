@@ -1,0 +1,160 @@
+{% extends '_pub_base.html' %}
+{% block body_attrs %}data-bs-spy="scroll" data-bs-target="#menu" data-bs-offset="90"{% endblock %}
+{% block contenido %}
+<!-- Hero -->
+<header class="hero" id="inicio">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <span class="chip">{{ CLINICA_INST }}</span>
+        <h1 class="hero-title">Atención odontológica integral para niños y adultos</h1>
+        <p class="hero-sub">Diagnóstico, prevención y tratamiento dental con supervisión docente y protocolos de bioseguridad. Solicite su cita en línea y consulte su historial clínico desde cualquier dispositivo.</p>
+        <div class="d-flex flex-wrap gap-3 mt-4">
+          <a href="{{ reservar }}" class="btn btn-primary btn-lg"><i class="bi bi-calendar-check"></i> Solicitar cita</a>
+          <a href="{{ url_for('auth.login') }}" class="btn btn-ghost btn-lg"><i class="bi bi-box-arrow-in-right"></i> Acceso de pacientes</a>
+        </div>
+        <div class="d-flex flex-wrap gap-4 mt-4 trust">
+          <span><i class="bi bi-patch-check-fill"></i> Historia clínica digital</span>
+          <span><i class="bi bi-shield-check"></i> Bioseguridad</span>
+          <span><i class="bi bi-people"></i> Atención infantil y adultos</span>
+        </div>
+      </div>
+      <div class="col-lg-6 position-relative">
+        <div class="info-panel">
+          <div class="info-head">Información de atención</div>
+          <dl>
+            <div><dt><i class="bi bi-clock"></i> Horario</dt><dd>{{ cfg('clinica_horario') or '—' }}</dd></div>
+            <div><dt><i class="bi bi-geo-alt"></i> Dirección</dt><dd>{{ cfg('clinica_direccion') or '—' }}</dd></div>
+            <div><dt><i class="bi bi-telephone"></i> Teléfono</dt><dd>{{ cfg('clinica_telefono') or '—' }}</dd></div>
+            <div><dt><i class="bi bi-envelope"></i> Correo</dt><dd>{{ cfg('clinica_email') or '—' }}</dd></div>
+            <div><dt><i class="bi bi-hospital"></i> Especialidades</dt><dd>{{ datos.especialidades }} áreas de atención</dd></div>
+          </dl>
+          <a href="{{ reservar }}" class="btn btn-primary w-100 mt-2">Solicitar cita en línea</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- Bloques de valor -->
+<section class="py-5" id="nosotros">
+  <div class="container">
+    <div class="row g-4">
+      {% for ic, t, d, c in [
+        ('bi-hospital','Centro integral','Todas las especialidades odontológicas para la familia, en un mismo lugar.',''),
+        ('bi-award','Experiencia','Atención supervisada por docentes y profesionales con trayectoria.',''),
+        ('bi-people','Profesionales calificados','Un equipo capacitado, amable y en formación continua.',''),
+        ('bi-shield-plus','Calidad y bioseguridad','Materiales y equipos de calidad con protocolos estrictos de esterilización.','')] %}
+      <div class="col-md-6 col-lg-3">
+        <div class="feature h-100">
+          <span class="ic-c"><i class="bi {{ ic }}"></i></span>
+          <h3 class="mt-3">{{ t }}</h3><p class="muted mt-2">{{ d }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Servicios -->
+<section class="py-5 mt-4" id="servicios">
+  <div class="container">
+    <div class="text-center mb-5">
+      <span class="chip">Servicios</span>
+      <h2 class="sec-title mt-3">Especialidades odontológicas</h2>
+      <p class="muted">Atención clínica organizada por áreas, con supervisión docente.</p>
+    </div>
+    <div class="row g-4">
+      {% for e in ESPECIALIDADES %}
+      <div class="col-md-6 col-lg-4">
+        <a class="service service-link h-100" href="{{ url_for('especialidad', slug=e.slug) }}">
+          <span class="ic-s"><i class="bi {{ e.icono }}"></i></span>
+          <div class="flex-grow-1"><h3>{{ e.nombre }}</h3><p class="muted small mt-1">{{ e.resumen }}</p>
+            <span class="ver-mas small">Conocer más <i class="bi bi-arrow-right"></i></span></div>
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Cómo reservar -->
+<section class="py-5" id="reservar">
+  <div class="container">
+    <div class="booking">
+      <div class="row align-items-center g-4">
+        <div class="col-lg-5">
+          <span class="chip chip-light">Reserva en línea</span>
+          <h2 class="sec-title text-white mt-3">Solicitud de citas en 3 pasos</h2>
+          <p class="text-white-50 mt-2">Crea tu cuenta una sola vez y luego reserva, cancela y revisa tus citas cuando quieras.</p>
+          <div class="d-flex gap-2 flex-wrap mt-4">
+            <a href="{{ reservar }}" class="btn btn-light btn-lg"><i class="bi bi-calendar-check"></i> Solicitar cita</a>
+            <a href="{{ url_for('auth.login') }}" class="btn btn-light-glass btn-lg">Iniciar sesión</a>
+          </div>
+        </div>
+        <div class="col-lg-7">
+          <div class="row g-3">
+            {% for n, ic, t, d in [(1,'bi-person-plus','Crea tu cuenta','Con tu CI y correo. Si ya fuiste atendido, tu expediente se vincula solo.'),
+                                   (2,'bi-calendar3','Elige día y hora','Ves solo los horarios libres y el tipo de atención.'),
+                                   (3,'bi-bell','Recibe la confirmación','La clínica confirma tu cita y la ves en tu panel.')] %}
+            <div class="col-md-4"><div class="step h-100"><span class="step-n">{{ n }}</span><i class="bi {{ ic }} fs-3"></i><h3 class="mt-2">{{ t }}</h3><p class="small mt-1">{{ d }}</p></div></div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Por qué elegirnos -->
+<section class="py-5">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-5">
+        <div class="why-card">
+          <div class="why-big"><i class="bi bi-file-earmark-medical"></i></div>
+          <h3 class="mt-3">Historia clínica digital</h3>
+          <p class="muted mt-2">Consulta tu odontograma, tus tratamientos y las indicaciones de tu odontólogo(a). Descárgalos en PDF cuando los necesites.</p>
+        </div>
+      </div>
+      <div class="col-lg-7">
+        <span class="chip">Nuestra atención</span>
+        <h2 class="sec-title mt-3">Atención cercana, ordenada y transparente</h2>
+        <ul class="checks mt-4">
+          <li><i class="bi bi-check2"></i><div><b>Historia clínica digital completa</b><span>Con odontograma interactivo y evolución de cada visita.</span></div></li>
+          <li><i class="bi bi-check2"></i><div><b>Plan de tratamiento claro</b><span>Sabes qué se hará, en cuántas sesiones y el costo estimado.</span></div></li>
+          <li><i class="bi bi-check2"></i><div><b>Recordatorios e indicaciones</b><span>Tu próxima cita y los cuidados en casa siempre a la vista.</span></div></li>
+          <li><i class="bi bi-check2"></i><div><b>Privacidad</b><span>Tus datos clínicos solo los ven tú y tu odontólogo(a).</span></div></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Contacto -->
+<section class="py-5" id="contacto">
+  <div class="container">
+    <div class="text-center mb-5">
+      <span class="chip">Contacto</span>
+      <h2 class="sec-title mt-3">Visítanos o escríbenos</h2>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-4"><div class="contact h-100"><span class="ic-c"><i class="bi bi-geo-alt"></i></span><h3>Dirección</h3><p class="muted">{{ cfg('clinica_direccion') }}</p><p class="small muted">{{ CLINICA_INST }}</p></div></div>
+      <div class="col-md-4"><div class="contact h-100"><span class="ic-c"><i class="bi bi-clock"></i></span><h3>Horarios</h3><p class="muted">{{ cfg('clinica_horario') }}</p></div></div>
+      <div class="col-md-4"><div class="contact h-100"><span class="ic-c"><i class="bi bi-telephone"></i></span><h3>Teléfono</h3><p class="muted">{{ cfg('clinica_telefono') }}<br>{{ cfg('clinica_email') }}</p>
+        {% if wa %}<a class="btn btn-soft btn-sm" href="{{ wa_link }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> Escribir por WhatsApp</a>{% endif %}</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA final -->
+<section class="pb-5">
+  <div class="container">
+    <div class="cta">
+      <div><h2 class="text-white">Solicite su cita</h2><p class="text-white-50 mt-1">Regístrese una sola vez y gestione sus citas desde el portal del paciente.</p></div>
+      <a href="{{ reservar }}" class="btn btn-light btn-lg"><i class="bi bi-calendar-check"></i> Solicitar cita</a>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

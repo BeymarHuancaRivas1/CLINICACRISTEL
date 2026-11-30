@@ -1,0 +1,56 @@
+{% macro val(p, f, k) %}{% if f and f.get(k) is not none %}{{ f.get(k) }}{% elif p and k == 'fecha_nacimiento' %}{{ p.fecha_nacimiento.isoformat() if p.fecha_nacimiento else '' }}{% elif p and p[k] is not none %}{{ p[k] }}{% endif %}{% endmacro %}
+
+{% macro filiacion(p, f={}) %}
+  <div class="form-grid">
+    <div class="w-2"><label class="lbl">Apellidos *</label><input class="input" name="apellidos" required value="{{ val(p, f, 'apellidos') }}"></div>
+    <div class="w-2"><label class="lbl">Nombres *</label><input class="input" name="nombres" required value="{{ val(p, f, 'nombres') }}"></div>
+    <div><label class="lbl">CI</label><input class="input" name="ci" value="{{ val(p, f, 'ci') }}"></div>
+    <div><label class="lbl">Fecha de nacimiento</label><input class="input" type="date" name="fecha_nacimiento" value="{{ val(p, f, 'fecha_nacimiento') }}"></div>
+    <div><label class="lbl">Sexo</label>
+      <select class="input" name="sexo">{% set s = val(p, f, 'sexo')|trim %}<option value="">—</option>
+        <option value="F" {{ 'selected' if s=='F' }}>Femenino</option><option value="M" {{ 'selected' if s=='M' }}>Masculino</option></select></div>
+    <div><label class="lbl">Estado civil</label><input class="input" name="estado_civil" value="{{ val(p, f, 'estado_civil') }}"></div>
+    <div><label class="lbl">Grado de instrucción</label><input class="input" name="grado_instruccion" value="{{ val(p, f, 'grado_instruccion') }}"></div>
+    <div><label class="lbl">Ocupación</label><input class="input" name="ocupacion" value="{{ val(p, f, 'ocupacion') }}"></div>
+    <div class="w-2"><label class="lbl">Teléfono</label><input class="input" name="telefono" value="{{ val(p, f, 'telefono') }}"></div>
+    <div class="w-4"><label class="lbl">Dirección</label><input class="input" name="direccion" value="{{ val(p, f, 'direccion') }}"></div>
+    <div class="w-2"><label class="lbl">En caso de emergencia comunicarse con</label><input class="input" name="emergencia_contacto" value="{{ val(p, f, 'emergencia_contacto') }}"></div>
+    <div class="w-2"><label class="lbl">Teléfono de emergencia</label><input class="input" name="emergencia_telefono" value="{{ val(p, f, 'emergencia_telefono') }}"></div>
+  </div>
+{% endmacro %}
+
+{% macro badge_cita(c) %}<span class="badge st st-{{ c.estado }}">{{ c.estado_label[0] }}</span>{% endmacro %}
+{% macro badge_trat(t) %}<span class="badge st st-{{ t.estado }}">{{ t.estado_label[0] }}</span>{% endmacro %}
+
+{% macro modal_cita(pacientes, horarios, AREAS, preseleccion=None, fecha=None) %}
+<div class="modal fade" id="nueva-cita" tabindex="-1" data-abrir="{{ 1 if preseleccion else 0 }}"><div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content">
+  <div class="flex between"><h2>Nueva cita</h2><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><p class="muted small">Registra una cita en la agenda.</p>
+  <form method="post" action="{{ url_for('doctor.cita_nueva') }}" class="form-grid mt-2" style="grid-template-columns:1fr 1fr">
+    <div style="grid-column:span 2"><label class="lbl">Paciente</label>
+      <select class="input" name="paciente_id" required><option value="">Selecciona…</option>
+        {% for p in pacientes %}<option value="{{ p.id }}" {{ 'selected' if preseleccion==p.id }}>{{ p.apellidos }} {{ p.nombres }}{{ ' · CI ' ~ p.ci if p.ci }}</option>{% endfor %}
+      </select></div>
+    <div><label class="lbl">Fecha</label><input class="input" type="date" name="fecha" required value="{{ fecha or '' }}"></div>
+    <div><label class="lbl">Hora</label><select class="input" name="hora" required>{% for h in horarios %}<option>{{ h }}</option>{% endfor %}</select></div>
+    <div><label class="lbl">Área</label><select class="input" name="area">{% for a in AREAS %}<option>{{ a }}</option>{% endfor %}</select></div>
+    <div><label class="lbl">Duración</label><select class="input" name="duracion"><option value="30">30 min</option><option value="60">1 hora</option><option value="90">1 h 30 min</option></select></div>
+    <div style="grid-column:span 2"><label class="lbl">Motivo / atención</label><input class="input" name="motivo" placeholder="Ej. Limpieza, control, evaluación…"></div>
+    <div style="grid-column:span 2"><label class="lbl">Estado</label>
+      <div class="opts"><label class="opt"><input type="radio" name="estado" value="confirmada" checked><span>Confirmada</span></label>
+      <label class="opt"><input type="radio" name="estado" value="pendiente"><span>Por confirmar</span></label></div></div>
+    <div style="grid-column:span 2" class="flex between mt-1"><button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-primary"><i class="bi bi-check2"></i> Guardar cita</button></div>
+  </form>
+</div></div></div>
+{% endmacro %}
+
+{% macro paginacion(page, endpoint) %}
+  {% if page.pages > 1 %}
+  <div class="flex between mt-2 small muted">
+    <span>Página {{ page.page }} de {{ page.pages }} · {{ page.total }} registros</span>
+    <span class="flex">{% for n in page.iter_pages() %}
+      {% if n %}{% set args = request.args.to_dict() %}{% set _ = args.update({'page': n}) %}
+        <a class="btn btn-sm {{ 'btn-soft' if n == page.page else 'btn-ghost' }}" href="{{ url_for(endpoint, **args) }}">{{ n }}</a>
+      {% else %}…{% endif %}{% endfor %}</span>
+  </div>
+  {% endif %}
+{% endmacro %}

@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% set nav = 'reportes' %}{% set page_title = 'Reportes' %}{% set top_sub = 'Administración del sistema' %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Reportes</h1><p>Indicadores de atención, tratamientos y pacientes.</p></div>
+  <div class="flex no-print"><a class="btn btn-ghost" href="{{ url_for('admin.exportar', que='citas') }}"><i class="bi bi-download"></i> Citas CSV</a><a class="btn btn-ghost" href="{{ url_for('admin.exportar', que='pacientes') }}"><i class="bi bi-download"></i> Pacientes CSV</a><button class="btn btn-primary" onclick="window.print()"><i class="bi bi-printer"></i> Imprimir</button></div>
+</div>
+<form class="card filters mb-3" onsubmit="event.preventDefault(); if(this.pid.value) location='{{ url_for('admin.reporte_paciente', pid=0) }}'.replace('/0/','/'+this.pid.value+'/')">
+  <i class="bi bi-person-lines-fill fs-4 text-grad"></i><b>Reporte por paciente</b>
+  <select class="input" name="pid" style="max-width:340px"><option value="">Elige un paciente…</option>{% for p in lista_pacientes %}<option value="{{ p.id }}">{{ p.apellidos }} {{ p.nombres }}{{ ' · CI ' ~ p.ci if p.ci }}</option>{% endfor %}</select>
+  <button class="btn btn-primary">Ver reporte</button>
+</form>
+<div class="grid g-4">
+  <div class="card stat"><div class="lbl">Citas registradas</div><div class="num">{{ total_citas }}</div><div class="foot">Histórico total</div></div>
+  <div class="card stat"><div class="lbl">Tasa de asistencia</div><div class="num">{{ asistencia|round|int }}%</div><div class="foot">Atendidas vs. canceladas</div></div>
+  <div class="card stat"><div class="lbl">Ingresos (completados)</div><div class="num">Bs {{ '{:,.0f}'.format(ingresos).replace(',', '.') }}</div><div class="foot">Según costos del plan</div></div>
+  <div class="card stat"><div class="lbl">Ingresos proyectados</div><div class="num">Bs {{ '{:,.0f}'.format(proyectado).replace(',', '.') }}</div><div class="foot">Planificados y en curso</div></div>
+</div>
+
+<div class="card mt-3">
+  <div class="card-head"><div><h2>Atenciones por mes</h2><p>Últimos 12 meses</p></div></div>
+  {% set mx = [meses|map(attribute=1)|max, 1]|max %}
+  <div class="bars" style="height:200px">{% for m, n in meses %}<div class="bar {{ 'hl' if loop.last }}"><b class="tiny">{{ n }}</b><i style="height:{{ (n / mx * 100)|round|int if n else 3 }}%"></i><span>{{ m }}</span></div>{% endfor %}</div>
+</div>
+
+<div class="grid g-2 mt-3">
+  <div class="card"><h2 class="mb-3">Citas por área</h2>
+    {% set mx = [por_area|map(attribute=1)|max if por_area else 1, 1]|max %}
+    {% for a, n in por_area %}<div class="hbar"><span class="t">{{ a }}</span><span class="track"><i style="width:{{ 100 * n / mx }}%"></i></span><span class="v">{{ n }}</span></div>{% else %}<div class="empty">Sin datos.</div>{% endfor %}
+  </div>
+  <div class="card"><h2 class="mb-3">Tratamientos por área</h2>
+    {% set mx = [trat_area|map(attribute=1)|max if trat_area else 1, 1]|max %}
+    {% for a, n in trat_area %}<div class="hbar"><span class="t">{{ a }}</span><span class="track"><i style="width:{{ 100 * n / mx }}%;background:var(--sky)"></i></span><span class="v">{{ n }}</span></div>{% else %}<div class="empty">Sin datos.</div>{% endfor %}
+  </div>
+  <div class="card"><h2 class="mb-3">Estado de las citas</h2>
+    {% set tot = [por_estado.values()|sum, 1]|max %}
+    {% for k, v in ESTADOS_CITA.items() %}<div class="hbar"><span class="t"><span class="badge st st-{{ k }}">{{ v[0] }}</span></span><span class="track"><i style="width:{{ 100 * por_estado.get(k,0) / tot }}%"></i></span><span class="v">{{ por_estado.get(k,0) }}</span></div>{% endfor %}
+  </div>
+  <div class="card"><h2 class="mb-3">Pacientes</h2>
+    <div class="grid g-2" style="gap:10px">
+      <div class="tile"><div class="k">Mujeres</div><div class="v">{{ sexo.get('F',0) }}</div></div>
+      <div class="tile"><div class="k">Hombres</div><div class="v">{{ sexo.get('M',0) }}</div></div>
+    </div>
+    <h3 class="mt-3 mb-2">Por rango de edad</h3>
+    {% set tot = [rangos.values()|sum, 1]|max %}
+    {% for r in ['0-12','13-17','18-39','40-59','60+','Sin dato'] %}<div class="hbar"><span class="t">{{ r }}{{ ' años' if r != 'Sin dato' }}</span><span class="track"><i style="width:{{ 100 * rangos.get(r,0) / tot }}%;background:var(--purple)"></i></span><span class="v">{{ rangos.get(r,0) }}</span></div>{% endfor %}
+  </div>
+</div>
+{% endblock %}

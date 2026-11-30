@@ -1,0 +1,101 @@
+{# Odontograma interactivo (mismo orden de piezas que la ficha en papel UPEA).
+   Uso: {% from 'partials/odontograma.html' import odontograma %}
+        {{ odontograma(datos, editable=True, name='odontograma_json', desdentado=False) }} #}
+
+{% macro diente(n, temp=False, abajo=False) %}
+<div class="tooth {{ 'temp' if temp }}" data-n="{{ n }}" title="Pieza {{ n }}">
+  {% if not abajo %}<div class="code" data-code></div><div class="num">{{ n }}</div>{% endif %}
+  <svg viewBox="0 0 40 40" width="34" height="34" xmlns="http://www.w3.org/2000/svg">
+    <path fill="#fff" stroke="#8C96A3" data-r="top" d="M2 2 L38 2 L27 13 L13 13 Z"/>
+    <path fill="#fff" stroke="#8C96A3" data-r="right" d="M38 2 L27 13 L27 27 L38 38 Z"/>
+    <path fill="#fff" stroke="#8C96A3" data-r="bottom" d="M2 38 L38 38 L27 27 L13 27 Z"/>
+    <path fill="#fff" stroke="#8C96A3" data-r="left" d="M2 2 L13 13 L13 27 L2 38 Z"/>
+    <rect class="c" fill="#fff" stroke="#8C96A3" data-r="center" x="13" y="13" width="14" height="14"/>
+    <g class="mark"></g>
+  </svg>
+  {% if abajo %}<div class="num">{{ n }}</div><div class="code" data-code></div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro fila(izq, der, temp=False, abajo=False) %}
+<div class="odo-row">
+  <div class="odo-half l">{% for n in izq %}{{ diente(n, temp, abajo) }}{% endfor %}</div>
+  <div class="odo-half">{% for n in der %}{{ diente(n, temp, abajo) }}{% endfor %}</div>
+</div>
+{% endmacro %}
+
+{% macro odontograma(datos, editable=False, name='odontograma_json', desdentado=False, panel=True, uid='odo') %}
+<div class="odo-wrap {{ '' if panel else 'no-panel' }}" id="{{ uid }}" data-editable="{{ 1 if editable else 0 }}" {% if not panel %}style="grid-template-columns:1fr"{% endif %}>
+  <div>
+    {% if editable %}
+    <div class="odo-tools no-print">
+      <div class="tool-group"><span class="upper">Superficie</span>
+        <button type="button" class="tool active" data-tool="caries"><i class="sw" style="background:#D92D20"></i>Caries</button>
+        <button type="button" class="tool" data-tool="obturado"><i class="sw" style="background:#1D5FBF"></i>Obturado</button>
+        <button type="button" class="tool" data-tool="sellante"><i class="sw" style="background:#2E7D5B"></i>Sellante</button>
+        <button type="button" class="tool" data-tool="defectuosa"><i class="sw" style="background:#D08A12"></i>Rest. defectuosa</button>
+      </div>
+      <div class="tool-group"><span class="upper">Pieza</span>
+        <button type="button" class="tool" data-tool="ausente">AU · Ausente</button>
+        <button type="button" class="tool" data-tool="extraccion">EX · Extracción</button>
+        <button type="button" class="tool" data-tool="corona">CO · Corona</button>
+        <button type="button" class="tool" data-tool="endodoncia">TC · Endodoncia</button>
+        <button type="button" class="tool" data-tool="implante">IM · Implante</button>
+        <button type="button" class="tool" data-tool="protesis">PR · Prótesis</button>
+        <button type="button" class="tool" data-tool="erupcion">ER · En erupción</button>
+      </div>
+      <div class="tool-group">
+        <button type="button" class="tool" data-tool="borrar">✕ Borrar</button>
+        <button type="button" class="tool" data-tool="seleccionar">◎ Solo seleccionar</button>
+      </div>
+    </div>
+    {% endif %}
+    <div class="odo">
+      <div class="odo-label">Superior · permanentes</div>
+      {{ fila([18,17,16,15,14,13,12,11], [21,22,23,24,25,26,27,28]) }}
+      <div class="odo-label mt-2">Temporales</div>
+      {{ fila([55,54,53,52,51], [61,62,63,64,65], temp=True) }}
+      <div class="odo-sep"></div>
+      {{ fila([85,84,83,82,81], [71,72,73,74,75], temp=True, abajo=True) }}
+      <div class="odo-label mt-2">Inferior · permanentes</div>
+      {{ fila([48,47,46,45,44,43,42,41], [31,32,33,34,35,36,37,38], abajo=True) }}
+    </div>
+    <div class="legend">
+      <span><i class="dot" style="background:#fff;border:1px solid #8C96A3"></i>Sano</span>
+      <span><i class="dot" style="background:#D92D20"></i>Caries</span>
+      <span><i class="dot" style="background:#1D5FBF"></i>Obturado</span>
+      <span><i class="dot" style="background:#2E7D5B"></i>Sellante</span>
+      <span><i class="dot" style="background:#D08A12"></i>Restauración defectuosa</span>
+      <span>✕ gris: ausente · ✕ rojo: extracción indicada · ◯ azul: corona</span>
+    </div>
+    {% if name %}<input type="hidden" name="{{ name }}" data-odo-input>{% endif %}
+  </div>
+
+  {% if panel %}
+  <div class="card pieza-panel" style="position:sticky;top:92px">
+    <h3>Pieza seleccionada</h3>
+    <div class="empty small" data-p-empty style="padding:20px 0">Haz clic en una pieza para ver {{ 'y editar ' if editable }}su detalle.</div>
+    <div data-p-body class="hidden mt-2">
+      <div class="big" data-p-box><b data-p-num>16</b><span class="small muted" data-p-name></span></div>
+      <label class="lbl">Estado de la pieza</label>
+      {% if editable %}
+      <select class="input" data-p-estado>
+        <option value="">Presente</option><option value="ausente">Ausente</option>
+        <option value="extraccion">Extracción indicada</option><option value="corona">Corona</option>
+        <option value="endodoncia">Endodoncia (TC)</option><option value="implante">Implante</option>
+        <option value="protesis">Prótesis</option><option value="erupcion">En erupción</option>
+      </select>
+      {% else %}<div class="tile mb-2"><div class="v" data-p-estado-txt></div></div>{% endif %}
+      <label class="lbl mt-2">Superficies</label>
+      <div data-p-caras></div>
+      <label class="lbl mt-2">Observación</label>
+      {% if editable %}<textarea class="input" data-p-obs placeholder="Añadir nota de la pieza…" style="min-height:70px"></textarea>
+      {% else %}<div class="tile small" data-p-obs-txt></div>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+<script type="application/json" id="{{ uid }}-data">{{ (datos or {})|tojson }}</script>
+<script src="{{ url_for('static', filename='js/odontograma.js') }}"></script>
+<script>Odontograma.init('{{ uid }}');</script>
+{% endmacro %}

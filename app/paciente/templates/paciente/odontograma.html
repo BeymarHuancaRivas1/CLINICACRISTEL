@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% from 'partials/odontograma.html' import odontograma %}
+{% set nav = 'odontograma' %}{% set page_title = 'Mi odontograma' %}{% set top_sub = 'Portal del paciente' %}
+{% block content %}
+<div class="page-head"><div><h1>Mi odontograma</h1><p>Registro gráfico del estado de tus piezas dentales. Toca una pieza para ver su detalle.</p></div>
+  <a class="btn btn-primary" href="{{ url_for('paciente.reporte', descargar=1) }}"><i class="bi bi-download"></i> Descargar mi reporte</a></div>
+<div class="card">
+  {% if p.odontograma %}
+    <p class="small muted mb-2">Última actualización: {{ p.odontograma.actualizado|hace|lower }}{% if p.odontograma.desdentado_total %} · Desdentado total{% endif %}</p>
+    {{ odontograma(p.odontograma.datos or {}, editable=False, name=None) }}
+    {% if p.odontograma.observaciones %}<div class="tile mt-3"><div class="k">Observaciones del odontólogo(a)</div><div>{{ p.odontograma.observaciones }}</div></div>{% endif %}
+  {% else %}<div class="empty"><div class="ico"><i class="bi bi-grid-3x3-gap"></i></div>Tu odontograma se registrará en tu primera consulta.</div>{% endif %}
+</div>
+{% endblock %}

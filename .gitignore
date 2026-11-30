@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+instance/
+.env
+# Las bases SQLite se ignoran, excepto la incluida en database/
+*.db
+!database/clinica.db

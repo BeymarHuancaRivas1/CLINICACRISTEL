@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% from 'partials/clinico.html' import vista %}
+{% from 'partials/odontograma.html' import odontograma %}
+{% from 'partials/membrete.html' import membrete, firmas with context %}
+{% set nav = 'historias' if editable else 'historial' %}{% set page_title = 'Historia clínica N° ' ~ h.numero %}{% set top_title = 'Capítulo I · Historia clínica' %}
+{% block content %}
+<div class="print-sheet">
+<div class="no-print doc-toolbar">
+  <a class="back" style="margin:0" href="{{ url_for('doctor.expediente', pid=p.id, tab='historias') if editable else url_for('paciente.historial') }}"><i class="bi bi-arrow-left"></i> Volver</a>
+  <div class="flex">
+    <button class="btn btn-ghost btn-sm" onclick="window.print()"><i class="bi bi-printer"></i> Imprimir</button>
+    <button class="btn btn-primary btn-sm" onclick="descargarPDF('#documento', 'historia_{{ h.numero }}_{{ p.apellidos|replace(' ','_') }}.pdf', this)"><i class="bi bi-download"></i> Descargar PDF</button>
+    {% if editable %}<a class="btn btn-soft btn-sm" href="{{ url_for('doctor.historia_editar', hid=h.id) }}"><i class="bi bi-pencil"></i> Editar</a>{% endif %}
+  </div>
+</div>
+<div id="documento" class="doc">
+{{ membrete('Historia clínica odontológica', 'Capítulo I', h.numero, h.fecha|fcorta) }}
+<div class="card">
+  <div class="kv">
+    <div class="tile"><div class="k">Paciente</div><div class="v">{{ p.apellidos }}, {{ p.nombres }}</div></div>
+    <div class="tile"><div class="k">C.I.</div><div class="v">{{ p.ci or '—' }}</div></div>
+    <div class="tile"><div class="k">Área</div><div class="v">{{ h.area or '—' }}</div></div>
+    <div class="tile"><div class="k">Fecha</div><div class="v">{{ h.fecha|fcorta }}</div></div>
+    <div class="tile" style="grid-column:span 2"><div class="k">Operador (universitario)</div><div class="v">{{ h.operador or '—' }}</div></div>
+    <div class="tile" style="grid-column:span 2"><div class="k">Docente responsable</div><div class="v">{{ h.docente or '—' }}</div></div>
+  </div>
+  {% if pct is defined %}<div class="flex mt-2 no-print"><span class="small muted">Completado</span><div class="progress grow"><i style="width:{{ pct }}%"></i></div><b class="small">{{ pct }}%</b></div>{% endif %}
+</div>
+
+<section class="card mb-3 data-view">
+  <div class="section-title" style="margin-bottom:8px"><span class="n">1</span><h3>Filiación</h3></div>
+  {% for k, v in [('Apellidos', p.apellidos), ('Nombres', p.nombres), ('Edad', (p.edad ~ ' años') if p.edad is not none else None), ('Sexo', {'F':'Femenino','M':'Masculino'}.get(p.sexo)), ('Fecha de nacimiento', p.fecha_nacimiento|fcorta if p.fecha_nacimiento else None), ('Estado civil', p.estado_civil), ('Grado de instrucción', p.grado_instruccion), ('Ocupación', p.ocupacion), ('Dirección', p.direccion), ('Teléfono', p.telefono), ('En caso de emergencia', ((p.emergencia_contacto or '') ~ ' ' ~ (p.emergencia_telefono or ''))|trim)] %}
+    <div class="dv-row"><div class="k">{{ k }}</div><div>{{ v or '—' }}</div></div>
+  {% endfor %}
+</section>
+
+{{ vista(HISTORIA[:-1], h.datos or {}, p.sexo) }}
+
+<section class="card mb-3 avoid-break" style="break-inside:avoid">
+  <div class="section-title"><span class="n">10</span><h3>Odontograma</h3></div>
+  {{ odontograma(h.odontograma or {}, editable=False, name=None, panel=False, uid='odo-h') }}
+</section>
+
+{{ vista(HISTORIA[-1:], h.datos or {}) }}
+
+<p class="doc-note">Declaro que he contestado todas las preguntas con honestidad y en base a mi conocimiento. Asimismo, he sido informado(a) de que los datos proporcionados quedan reservados en la presente historia clínica y amparados en el secreto profesional.</p>
+{{ firmas(nota_izq='C.I. ' ~ (p.ci or '...................'), nota_der=h.docente or None) }}
+<div class="doc-foot"><span>{{ CLINICA }} {{ CLINICA_SUB }} · Documento confidencial</span><span>Historia clínica N° {{ h.numero }}</span></div>
+</div>
+</div>
+{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/documento.css') }}">{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/html2pdf/html2pdf.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/pdf.js') }}"></script>
+{% endblock %}

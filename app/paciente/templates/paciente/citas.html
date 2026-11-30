@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% from 'partials/comunes.html' import badge_cita %}
+{% set nav = 'citas' %}{% set page_title = 'Mis citas' %}{% set top_sub = 'Portal del paciente' %}
+{% block content %}
+<div class="page-head"><div><h1>Mis citas</h1><p>Solicita una nueva cita o revisa tus citas programadas.</p></div></div>
+<div class="grid g-main">
+  <div>
+    <div class="card">
+      <h2 class="mb-2">Próximas</h2>
+      {% if futuras %}
+      <table class="table"><thead><tr><th>Fecha</th><th>Hora</th><th>Atención</th><th>Estado</th><th></th></tr></thead><tbody>
+        {% for c in futuras %}<tr><td>{{ c.fecha|flarga }}</td><td><b>{{ c.hora }}</b></td><td class="muted">{{ c.motivo or '—' }}<div class="tiny">{{ c.area }}</div></td><td>{{ badge_cita(c) }}</td>
+          <td class="right">{% if c.estado != 'cancelada' %}<form method="post" action="{{ url_for('paciente.cancelar', cid=c.id) }}" data-confirm="¿Deseas cancelar esta cita?"><button class="btn btn-danger btn-sm">Cancelar</button></form>{% endif %}</td></tr>{% endfor %}
+      </tbody></table>
+      {% else %}<div class="empty">No tienes citas próximas.</div>{% endif %}
+    </div>
+    <div class="card mt-3">
+      <h2 class="mb-2">Historial de citas</h2>
+      {% if pasadas %}<table class="table"><thead><tr><th>Fecha</th><th>Hora</th><th>Atención</th><th>Estado</th></tr></thead><tbody>
+        {% for c in pasadas %}<tr><td>{{ c.fecha|fcorta }}</td><td>{{ c.hora }}</td><td class="muted">{{ c.motivo or c.area }}</td><td>{{ badge_cita(c) }}</td></tr>{% endfor %}
+      </tbody></table>{% else %}<div class="empty">Sin citas anteriores.</div>{% endif %}
+    </div>
+  </div>
+
+  <form class="card" id="solicitar" method="post" action="{{ url_for('paciente.solicitar') }}" style="align-self:start;position:sticky;top:92px">
+    <h2>Solicitar cita</h2><p class="muted small mt-1">Elige el día y uno de los horarios libres. Atención de lunes a sábado.</p>
+    <label class="lbl mt-2">Fecha</label>
+    <input class="input" type="date" name="fecha" id="f-fecha" min="{{ hoy.isoformat() }}" required>
+    <label class="lbl mt-2">Horario disponible</label>
+    <div id="slots" class="opts"><span class="small muted">Selecciona una fecha para ver horarios.</span></div>
+    <label class="lbl mt-2">Tipo de atención</label>
+    <select class="input" name="area">{% for a in AREAS %}<option>{{ a }}</option>{% endfor %}</select>
+    <label class="lbl mt-2">Motivo</label>
+    <input class="input" name="motivo" placeholder="Ej. Dolor de muela, limpieza, control…" required>
+    <label class="lbl mt-2">Comentario (opcional)</label>
+    <textarea class="input" name="notas" style="min-height:60px"></textarea>
+    <button class="btn btn-primary btn-block mt-3">Enviar solicitud</button>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  const f = document.getElementById('f-fecha'), slots = document.getElementById('slots');
+  f.addEventListener('change', async () => {
+    slots.innerHTML = '<span class="small muted">Cargando…</span>';
+    const r = await fetch('{{ url_for("paciente.horarios") }}?fecha=' + f.value);
+    const hs = await r.json();
+    if (new Date(f.value + 'T12:00').getDay() === 0) { slots.innerHTML = '<span class="small" style="color:var(--pink)">Los domingos no hay atención.</span>'; return; }
+    slots.innerHTML = hs.length ? hs.map(h => `<label class="opt"><input type="radio" name="hora" value="${h}" required><span>${h}</span></label>`).join('')
+                                : '<span class="small" style="color:var(--pink)">No hay horarios libres ese día.</span>';
+  });
+</script>
+{% endblock %}

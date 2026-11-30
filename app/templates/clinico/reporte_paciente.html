@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+{% from 'partials/comunes.html' import badge_cita, badge_trat %}
+{% from 'partials/odontograma.html' import odontograma %}
+{% from 'partials/clinico.html' import vista %}
+{% from 'partials/membrete.html' import membrete, firmas with context %}
+{% set nav = {'doctor':'reportes','admin':'pacientes','paciente':'reporte'}[modo] %}
+{% set page_title = 'Reporte de ' ~ p.nombre_completo %}{% set top_title = 'Reporte del paciente' %}
+{% set clinico = modo != 'admin' %}
+{% set archivo = ('historial_' if completo else 'reporte_') ~ p.apellidos|replace(' ','_') ~ '_' ~ p.nombres|replace(' ','_') ~ '.pdf' %}
+{% block content %}
+<div class="print-sheet">
+<div class="no-print doc-toolbar">
+  <a class="back m-0" href="{{ volver }}"><i class="bi bi-arrow-left"></i> Volver</a>
+  <div class="flex wrap">
+    {% if clinico %}
+      {% if completo %}<a class="btn btn-ghost btn-sm" href="?">Solo resumen</a>
+      {% else %}<a class="btn btn-ghost btn-sm" href="?completo=1"><i class="bi bi-journal-plus"></i> Incluir historias completas</a>{% endif %}
+    {% endif %}
+    <a class="btn btn-ghost btn-sm" href="{{ csv_url }}"><i class="bi bi-filetype-csv"></i> Excel (CSV)</a>
+    <button class="btn btn-ghost btn-sm" onclick="window.print()"><i class="bi bi-printer"></i> Imprimir</button>
+    <button class="btn btn-primary btn-sm" id="btn-pdf" onclick="descargarPDF('#documento', '{{ archivo }}', this)"><i class="bi bi-download"></i> Descargar PDF</button>
+  </div>
+</div>
+
+<div id="documento" class="doc">
+{{ membrete('Historial clínico completo' if completo else 'Reporte del paciente', None, None, r.generado|fcorta) }}
+<div class="card">
+  <div class="kv">
+    <div class="tile" style="grid-column:span 2"><div class="k">Paciente</div><div class="v">{{ p.nombre_completo }}</div></div>
+    <div class="tile"><div class="k">C.I.</div><div class="v">{{ p.ci or '—' }}</div></div>
+    <div class="tile"><div class="k">Edad / Sexo</div><div class="v">{{ (p.edad ~ ' años') if p.edad is not none else '—' }} · {{ {'F':'Femenino','M':'Masculino'}.get(p.sexo, '—') }}</div></div>
+    <div class="tile"><div class="k">Teléfono</div><div class="v">{{ p.telefono or '—' }}</div></div>
+    <div class="tile" style="grid-column:span 2"><div class="k">Dirección</div><div class="v">{{ p.direccion or '—' }}</div></div>
+    <div class="tile"><div class="k">Paciente desde</div><div class="v">{{ p.creado.date()|fcorta }}</div></div>
+  </div>
+</div>
+
+<div class="card mb-0"><div class="section-title"><h3>Resumen de atención</h3></div></div>
+<div class="grid g-4 mb-3">
+  <div class="card stat c-confirmada"><span class="ic"><i class="bi bi-calendar2-check"></i></span><div class="lbl">Citas</div><div class="num">{{ r.citas_total }}</div><div class="foot">{{ r.atendidas }} atendidas · {{ r.canceladas }} canceladas</div></div>
+  <div class="card stat c-atendida"><span class="ic"><i class="bi bi-graph-up-arrow"></i></span><div class="lbl">Asistencia</div><div class="num">{{ (r.asistencia ~ '%') if r.asistencia is not none else '—' }}</div><div class="foot">Última atención {{ r.ultima_atencion|fcorta }}</div></div>
+  <div class="card stat c-pendiente"><span class="ic"><i class="bi bi-clipboard2-pulse"></i></span><div class="lbl">Tratamientos</div><div class="num">{{ r.trat_completados }}/{{ r.trat_total }}</div><div class="foot">completados</div></div>
+  <div class="card stat c-espera"><span class="ic"><i class="bi bi-cash-coin"></i></span><div class="lbl">Costo estimado</div><div class="num">Bs {{ '%.0f'|format(r.costo_total) }}</div><div class="foot">Bs {{ '%.0f'|format(r.costo_hecho) }} realizado · Bs {{ '%.0f'|format(r.costo_pendiente) }} pendiente</div></div>
+</div>
+
+<div class="grid g-2 mb-3">
+  <div class="card">
+    <h3 class="mb-3">Citas por estado</h3>
+    {% set tot = [r.citas_total, 1]|max %}
+    {% for k, v in ESTADOS_CITA.items() %}<div class="hbar c-{{ k }}"><span class="t">{{ v[0] }}</span><span class="track"><i style="width:{{ 100 * r.por_estado.get(k,0) / tot }}%"></i></span><span class="v">{{ r.por_estado.get(k,0) }}</span></div>{% endfor %}
+    {% if r.proxima %}<div class="tile mt-3"><div class="k">Próxima cita</div><div class="v">{{ r.proxima.fecha|flarga }} · {{ r.proxima.hora }}</div></div>{% endif %}
+  </div>
+  <div class="card">
+    <h3 class="mb-3">Avance del plan de tratamiento</h3>
+    <div class="flex"><div class="progress grow" style="height:12px"><i style="width:{{ r.avance }}%"></i></div><b>{{ r.avance }}%</b></div>
+    <div class="mt-3">{% for k, v in ESTADOS_TRAT.items() %}<span class="badge st st-{{ k }} me-1 mb-1">{{ v[0] }}: {{ r.trat_estado.get(k,0) }}</span>{% endfor %}</div>
+    {% if clinico %}
+      <h3 class="mt-4 mb-2">Resumen del odontograma</h3>
+      {% if r.piezas_registradas %}
+        <div class="small muted mb-2">{{ r.piezas_registradas }} pieza(s) con registros</div>
+        {% for t, n in r.caras %}<span class="badge b-rose me-1 mb-1">{{ t }}: {{ n }} cara(s)</span>{% endfor %}
+        {% for t, n in r.piezas %}<span class="badge b-purple me-1 mb-1">{{ t }}: {{ n }}</span>{% endfor %}
+      {% else %}<div class="small muted">Sin registros en el odontograma.</div>{% endif %}
+    {% endif %}
+  </div>
+</div>
+
+{% if clinico %}
+  {% set h = r.ultima_historia %}{% set f = r.ultima_ficha %}
+  {% set d = (h.datos if h else (f.datos if f else {})) or {} %}
+  <div class="card mb-3">
+    <h3 class="mb-2">Diagnóstico y plan más recientes</h3>
+    {% if h or f %}
+      <div class="small muted mb-2">{{ ('Historia clínica N° ' ~ h.numero ~ ' · ' ~ (h.fecha|fcorta)) if h else ('Ficha de admisión N° ' ~ f.numero ~ ' · ' ~ (f.fecha|fcorta)) }}</div>
+      <div class="dv-row"><div class="k">Motivo de consulta</div><div>{{ d.motivo or '—' }}</div></div>
+      <div class="dv-row"><div class="k">Diagnóstico presuntivo</div><div>{{ d.diagnostico or '—' }}</div></div>
+      {% if d.plan %}<div class="dv-row"><div class="k">Plan de tratamiento</div><div>{{ d.plan }}</div></div>{% endif %}
+      <div class="dv-row" style="border:0"><div class="k">Derivación</div><div>{% for a in (d.derivacion or d.area_derivada or []) %}<span class="badge b-teal me-1">{{ a }}</span>{% else %}—{% endfor %}</div></div>
+    {% else %}<div class="muted small">Aún no hay historia clínica registrada.</div>{% endif %}
+  </div>
+
+  <div class="card mb-3 avoid-break">
+    <h3 class="mb-3">Odontograma vigente</h3>
+    {{ odontograma(p.odontograma.datos if p.odontograma else {}, editable=False, name=None, panel=False, uid='odo-rep') }}
+    {% if p.odontograma and p.odontograma.observaciones %}<div class="tile mt-3 small"><b>Observaciones:</b> {{ p.odontograma.observaciones }}</div>{% endif %}
+  </div>
+{% endif %}
+
+<div class="card mb-3">
+  <h3 class="mb-2">Tratamientos</h3>
+  {% if p.tratamientos %}
+  <table class="table"><thead><tr><th>Área</th><th>Pieza</th><th>Tratamiento</th><th>Ses.</th><th>Costo</th><th>Estado</th></tr></thead><tbody>
+    {% for t in p.tratamientos %}<tr><td class="small">{{ t.area }}</td><td>{{ t.pieza or '—' }}</td><td><b>{{ t.descripcion }}</b></td><td>{{ t.sesiones }}</td><td>Bs {{ '%.0f'|format(t.costo or 0) }}</td><td>{{ badge_trat(t) }}</td></tr>{% endfor %}
+  </tbody></table>
+  {% else %}<div class="muted small">Sin tratamientos.</div>{% endif %}
+</div>
+
+{% if clinico %}
+<div class="card mb-3">
+  <h3 class="mb-2">Evoluciones</h3>
+  {% if p.evoluciones %}
+  <table class="table"><thead><tr><th>Fecha</th><th>Pieza</th><th>Procedimiento</th><th>Detalle</th></tr></thead><tbody>
+    {% for e in p.evoluciones %}<tr><td class="small" style="white-space:nowrap">{{ e.fecha|fcorta }}</td><td>{{ e.pieza or '—' }}</td><td><b>{{ e.procedimiento }}</b></td>
+      <td class="small">{{ e.descripcion or '' }}{% if e.indicaciones %}<div class="muted"><b>Indicaciones:</b> {{ e.indicaciones }}</div>{% endif %}</td></tr>{% endfor %}
+  </tbody></table>
+  {% else %}<div class="muted small">Sin evoluciones.</div>{% endif %}
+</div>
+{% endif %}
+
+<div class="card mb-3">
+  <h3 class="mb-2">Historial de citas</h3>
+  {% if p.citas %}
+  <table class="table"><thead><tr><th>Fecha</th><th>Hora</th><th>Área</th><th>Motivo</th><th>Estado</th></tr></thead><tbody>
+    {% for c in p.citas %}<tr><td>{{ c.fecha|fcorta }}</td><td><b>{{ c.hora }}</b></td><td class="small">{{ c.area }}</td><td class="small muted">{{ c.motivo or '—' }}</td><td>{{ badge_cita(c) }}</td></tr>{% endfor %}
+  </tbody></table>
+  {% else %}<div class="muted small">Sin citas.</div>{% endif %}
+</div>
+
+{% if clinico and completo %}
+  {% for h in p.historias %}
+    <div class="html2pdf__page-break"></div>
+    <div class="doc-annex"><b>Anexo · Historia clínica N° {{ h.numero }}</b><span>{{ h.fecha|fcorta }} · {{ h.area }} · Operador: {{ h.operador or '—' }} · Docente: {{ h.docente or '—' }}</span></div>
+    {{ vista(HISTORIA, h.datos or {}, p.sexo) }}
+  {% endfor %}
+  {% for f in p.fichas %}
+    <div class="html2pdf__page-break"></div>
+    <div class="doc-annex"><b>Anexo · Ficha de admisión N° {{ f.numero }}</b><span>{{ f.fecha|fcorta }} · Docente: {{ f.docente or '—' }}</span></div>
+    {{ vista(FICHA, f.datos or {}) }}
+  {% endfor %}
+{% endif %}
+
+{% if clinico %}{{ firmas('Firma del paciente o responsable', 'Firma y sello del odontólogo(a)') }}{% endif %}
+<div class="doc-foot"><span>Emitido por {{ current_user.nombre }} el {{ r.generado|flarga }}</span><span>Información confidencial amparada en el secreto profesional</span></div>
+</div>
+</div>
+{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/documento.css') }}">{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/html2pdf/html2pdf.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/pdf.js') }}"></script>
+{% if request.args.get('descargar') %}<script>window.addEventListener('load', () => setTimeout(() => document.getElementById('btn-pdf').click(), 400));</script>{% endif %}
+{% endblock %}

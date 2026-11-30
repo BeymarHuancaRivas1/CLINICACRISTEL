@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% from 'partials/comunes.html' import paginacion with context %}
+{% set nav = 'citas' %}{% set page_title = 'Citas' %}{% set top_sub = 'Administración del sistema' %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Control de citas</h1><p>Todas las citas registradas en el sistema.</p></div>
+  <a class="btn btn-ghost" href="{{ url_for('admin.exportar', que='citas') }}"><i class="bi bi-download"></i> Exportar CSV</a>
+</div>
+<form class="card filters mb-3">
+  <span class="small muted">Estado</span>
+  <select class="input" style="width:160px" name="estado"><option value="">Todos</option>{% for k, v in ESTADOS_CITA.items() %}<option value="{{ k }}" {{ 'selected' if estado==k }}>{{ v[0] }}</option>{% endfor %}</select>
+  <span class="small muted">Desde</span><input class="input" style="width:160px" type="date" name="desde" value="{{ desde.isoformat() if desde else '' }}">
+  <span class="small muted">Hasta</span><input class="input" style="width:160px" type="date" name="hasta" value="{{ hasta.isoformat() if hasta else '' }}">
+  <button class="btn btn-primary">Filtrar</button><a class="btn btn-ghost" href="{{ url_for('admin.citas') }}">Limpiar</a>
+</form>
+<div class="card">
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Fecha</th><th>Hora</th><th>Paciente</th><th>Área</th><th>Motivo</th><th>Origen</th><th>Estado</th></tr></thead>
+    <tbody>{% for c in page.items %}<tr>
+      <td>{{ c.fecha|fcorta }}</td><td><b>{{ c.hora }}</b></td>
+      <td><div class="who"><span class="av">{{ c.paciente.inicial }}</span>{{ c.paciente.nombre_completo }}</div></td>
+      <td class="small">{{ c.area }}</td><td class="muted small">{{ c.motivo or '—' }}</td>
+      <td>{% if c.solicitada_por_paciente %}<span class="badge b-purple">En línea</span>{% else %}<span class="badge b-gray">Clínica</span>{% endif %}</td>
+      <td><form method="post" action="{{ url_for('admin.cita_estado', cid=c.id) }}"><select class="input" style="width:140px;padding:5px 8px;font-size:12.5px" name="estado" onchange="this.form.submit()">{% for k, v in ESTADOS_CITA.items() %}<option value="{{ k }}" {{ 'selected' if c.estado==k }}>{{ v[0] }}</option>{% endfor %}</select></form></td>
+    </tr>{% else %}<tr><td colspan="7"><div class="empty">Sin citas para estos filtros.</div></td></tr>{% endfor %}</tbody>
+  </table></div>
+  {{ paginacion(page, 'admin.citas') }}
+</div>
+{% endblock %}

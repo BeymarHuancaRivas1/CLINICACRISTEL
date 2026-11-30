@@ -1,0 +1,164 @@
+{% extends 'base.html' %}
+{% from 'partials/comunes.html' import badge_cita, badge_trat %}
+{% from 'partials/odontograma.html' import odontograma %}
+{% set nav = 'pacientes' %}{% set page_title = p.nombre_completo %}{% set top_title = 'Expediente del paciente' %}
+{% block content %}
+<a class="back" href="{{ url_for('doctor.pacientes') }}">‹ Volver a pacientes</a>
+<div class="card patient-head">
+  <div class="av xl">{{ p.inicial }}</div>
+  <div class="grow">
+    <h2>{{ p.nombre_completo }}</h2>
+    <div class="muted small mt-1">{{ p.ci_oculto }} · {{ (p.edad ~ ' años') if p.edad is not none else 'Edad no registrada' }} · {{ {'F':'Femenino','M':'Masculino'}.get(p.sexo, 'Sexo no registrado') }} · Última atención {{ p.ultima_atencion|fcorta }}</div>
+  </div>
+  <span class="badge {{ 'b-green' if p.activo else 'b-gray' }}">{{ 'ACTIVO' if p.activo else 'INACTIVO' }}</span>
+  <a class="btn btn-ghost" href="{{ url_for('doctor.paciente_editar', pid=p.id) }}"><i class="bi bi-pencil"></i> Editar datos</a>
+  <a class="btn btn-ghost" href="{{ url_for('doctor.reporte_paciente', pid=p.id) }}"><i class="bi bi-file-earmark-bar-graph"></i> Reporte</a>
+  <a class="btn btn-primary btn-lg" href="{{ url_for('doctor.agenda', paciente=p.id) }}"><i class="bi bi-calendar-plus"></i> Nueva cita</a>
+</div>
+
+<nav class="tabs">
+  {% for k, t, n in [('resumen','Resumen',None),('historias','Historias y fichas',(p.historias|length)+(p.fichas|length)),('odontograma','Odontograma',None),('evoluciones','Evoluciones',p.evoluciones|length),('tratamientos','Tratamientos',p.tratamientos|length),('citas','Citas',p.citas|length)] %}
+    <a href="?tab={{ k }}" class="{{ 'active' if tab==k }}">{{ t }}{% if n %}<span class="badge b-gray">{{ n }}</span>{% endif %}</a>
+  {% endfor %}
+</nav>
+
+{% if tab == 'resumen' %}
+<div class="grid g-main">
+  <div class="card">
+    <div class="card-head"><div><h2>Ficha de atención</h2>
+      <p>{% if ultima %}Historia N° {{ ultima.numero }} · {{ ultima.fecha|flarga }}{% else %}Aún no tiene historia clínica{% endif %}</p></div>
+      {% if ultima %}<a class="btn btn-ghost btn-sm" href="{{ url_for('doctor.historia_ver', hid=ultima.id) }}">Ver completa</a>{% endif %}</div>
+    {% if ultima %}{% set d = ultima.datos or {} %}
+      <div class="upper">Motivo de consulta</div><div style="font-weight:600;margin:4px 0 16px">{{ d.motivo or '—' }}</div>
+      <div class="upper mb-2">Antecedentes</div>
+      {% set al = (d.ap or {}).get('0', {}) %}{% set med = (d.preguntas or {}).get('1', {}) %}
+      <div class="grid g-2" style="gap:10px">
+        <div class="tile"><div class="k">Alergias</div><div class="v" style="font-size:13.5px">{{ (al.sn ~ (' · ' ~ al.obs if al.obs else '')) if al.sn else 'Sin datos registrados' }}</div></div>
+        <div class="tile"><div class="k">Medicamentos</div><div class="v" style="font-size:13.5px">{{ (med.sn ~ (' · ' ~ med.obs if med.obs else '')) if med.sn else 'Sin datos registrados' }}</div></div>
+      </div>
+      <h3 class="mt-3 mb-2">Signos vitales</h3>
+      <div class="grid g-4" style="gap:10px">
+        <div class="tile"><div class="k">Temperatura</div><div class="v">{{ d.temperatura ~ ' °C' if d.temperatura else '—' }}</div></div>
+        <div class="tile"><div class="k">Pulso</div><div class="v">{{ d.pulso ~ ' lpm' if d.pulso else '—' }}</div></div>
+        <div class="tile"><div class="k">Presión arterial</div><div class="v">{{ d.presion ~ ' mmHg' if d.presion else '—' }}</div></div>
+        <div class="tile"><div class="k">Frec. respiratoria</div><div class="v">{{ d.fr ~ ' c/min' if d.fr else '—' }}</div></div>
+      </div>
+      <div class="upper mt-3">Diagnóstico presuntivo</div>
+      <div class="tile mt-1 small">{{ d.diagnostico or 'Completar examen, diagnóstico y plan según evaluación profesional.' }}</div>
+    {% else %}
+      <div class="empty"><div class="ico"><i class="bi bi-file-earmark-medical"></i></div>Comienza registrando la historia clínica completa o una ficha de admisión rápida.
+        <div class="flex mt-2" style="justify-content:center"><a class="btn btn-primary" href="{{ url_for('doctor.historia_nueva', pid=p.id) }}">Nueva historia clínica</a><a class="btn btn-ghost" href="{{ url_for('doctor.ficha_nueva', pid=p.id) }}">Ficha de admisión</a></div></div>
+    {% endif %}
+  </div>
+  <div>
+    <div class="card">
+      <h2>Accesos del expediente</h2><p class="muted small mt-1 mb-2">Continúa la atención desde aquí.</p>
+      <a class="link-card" href="{{ url_for('doctor.historia_nueva', pid=p.id) }}"><span class="av">H</span><div><b>Nueva historia clínica</b><small>Capítulo I completo (secciones 1–10)</small></div><span class="arrow">→</span></a>
+      <a class="link-card" href="{{ url_for('doctor.ficha_nueva', pid=p.id) }}"><span class="av">F</span><div><b>Ficha de admisión</b><small>Registro rápido y derivación</small></div><span class="arrow">→</span></a>
+      <a class="link-card" href="{{ url_for('doctor.odontograma', pid=p.id) }}"><span class="av">O</span><div><b>Odontograma</b><small>Piezas y estados registrados</small></div><span class="arrow">→</span></a>
+      <a class="link-card" href="?tab=tratamientos"><span class="av">T</span><div><b>Plan de tratamiento</b><small>Procedimientos y seguimiento</small></div><span class="arrow">→</span></a>
+      <a class="link-card" href="?tab=evoluciones"><span class="av">E</span><div><b>Evoluciones</b><small>Notas por cada visita</small></div><span class="arrow">→</span></a>
+    </div>
+    <div class="card mt-3 data-view">
+      <h3 class="mb-2">Filiación</h3>
+      <div class="dv-row" style="grid-template-columns:130px 1fr"><span class="k">Teléfono</span><span>{{ p.telefono or '—' }}</span></div>
+      <div class="dv-row" style="grid-template-columns:130px 1fr"><span class="k">Ocupación</span><span>{{ p.ocupacion or '—' }}</span></div>
+      <div class="dv-row" style="grid-template-columns:130px 1fr"><span class="k">Dirección</span><span>{{ p.direccion or '—' }}</span></div>
+      <div class="dv-row" style="grid-template-columns:130px 1fr"><span class="k">Emergencia</span><span>{{ p.emergencia_contacto or '—' }} {{ p.emergencia_telefono or '' }}</span></div>
+      <div class="dv-row" style="grid-template-columns:130px 1fr;border:0"><span class="k">Cuenta en línea</span><span>{{ p.usuario.email if p.usuario else 'No registrada' }}</span></div>
+    </div>
+  </div>
+</div>
+
+{% elif tab == 'historias' %}
+<div class="flex mb-3" style="justify-content:flex-end">
+  <a class="btn btn-ghost" href="{{ url_for('doctor.ficha_nueva', pid=p.id) }}"><i class="bi bi-plus-lg"></i> Ficha de admisión</a>
+  <a class="btn btn-primary" href="{{ url_for('doctor.historia_nueva', pid=p.id) }}"><i class="bi bi-plus-lg"></i> Nueva historia clínica</a>
+</div>
+<div class="card">
+  {% if p.historias or p.fichas %}
+  <table class="table"><thead><tr><th>N°</th><th>Tipo</th><th>Fecha</th><th>Diagnóstico</th><th>Completado</th><th></th></tr></thead><tbody>
+    {% for h in p.historias %}<tr><td><b>{{ h.numero }}</b></td><td><span class="badge b-teal">Historia clínica</span></td><td>{{ h.fecha|fcorta }}</td>
+      <td class="muted small">{{ ((h.datos or {}).diagnostico or '—')[:70] }}</td>
+      <td style="width:140px">{% set pc = completitud(HISTORIA, h.datos) %}<div class="progress"><i style="width:{{ pc }}%"></i></div><span class="tiny muted">{{ pc }}%</span></td>
+      <td class="right"><a class="btn btn-ghost btn-sm" href="{{ url_for('doctor.historia_ver', hid=h.id) }}">Ver</a> <a class="btn btn-soft btn-sm" href="{{ url_for('doctor.historia_editar', hid=h.id) }}">Editar</a></td></tr>{% endfor %}
+    {% for f in p.fichas %}<tr><td><b>{{ f.numero }}</b></td><td><span class="badge b-purple">Ficha de admisión</span></td><td>{{ f.fecha|fcorta }}</td>
+      <td class="muted small">{{ ((f.datos or {}).diagnostico or '—')[:70] }}</td><td></td>
+      <td class="right"><a class="btn btn-ghost btn-sm" href="{{ url_for('doctor.ficha_ver', fid=f.id) }}">Ver</a> <a class="btn btn-soft btn-sm" href="{{ url_for('doctor.ficha_editar', fid=f.id) }}">Editar</a></td></tr>{% endfor %}
+  </tbody></table>
+  {% else %}<div class="empty">Este paciente aún no tiene registros clínicos.</div>{% endif %}
+</div>
+
+{% elif tab == 'odontograma' %}
+<div class="card">
+  <div class="card-head"><div><h2>Odontograma vigente</h2><p>{% if odo %}Actualizado {{ odo.actualizado|hace|lower }}{% if odo.desdentado_total %} · <b>Desdentado total</b>{% endif %}{% else %}Sin registrar{% endif %}</p></div>
+    <a class="btn btn-primary" href="{{ url_for('doctor.odontograma', pid=p.id) }}">Editar odontograma</a></div>
+  {{ odontograma(odo.datos if odo else {}, editable=False, name=None) }}
+  {% if odo and odo.observaciones %}<div class="tile mt-3"><div class="k">Observaciones</div><div>{{ odo.observaciones }}</div></div>{% endif %}
+</div>
+
+{% elif tab == 'evoluciones' %}
+{% set cita_id = request.args.get('cita') %}
+<div class="grid g-main">
+  <div class="card">
+    <h2 class="mb-3">Evolución clínica</h2>
+    {% if p.evoluciones %}<div class="timeline">
+      {% for e in p.evoluciones %}<div class="tl-item">
+        <div class="flex between"><b>{{ e.procedimiento }}</b><span class="small muted">{{ e.fecha|fcorta }}</span></div>
+        {% if e.pieza and e.pieza != '—' %}<span class="badge b-teal mt-1">Pieza {{ e.pieza }}</span>{% endif %}
+        {% if e.descripcion %}<p class="small" style="margin:6px 0 0">{{ e.descripcion }}</p>{% endif %}
+        {% if e.indicaciones %}<p class="small muted" style="margin:4px 0 0"><b>Indicaciones:</b> {{ e.indicaciones }}</p>{% endif %}
+      </div>{% endfor %}
+    </div>{% else %}<div class="empty">Sin evoluciones registradas.</div>{% endif %}
+  </div>
+  <form class="card" method="post" action="{{ url_for('doctor.evolucion_nueva', pid=p.id) }}">
+    <h2>Registrar evolución</h2>
+    {% if cita_id %}<p class="small" style="color:var(--primary-d)">Al guardar, la cita se marcará como <b>atendida</b>.</p><input type="hidden" name="cita_id" value="{{ cita_id }}">{% endif %}
+    <div class="grid g-2 mt-2" style="gap:12px">
+      <div><label class="lbl">Fecha</label><input class="input" type="date" name="fecha" value="{{ hoy.isoformat() }}"></div>
+      <div><label class="lbl">Pieza(s)</label><input class="input" name="pieza" placeholder="Ej. 16"></div>
+    </div>
+    <label class="lbl mt-2">Procedimiento *</label><input class="input" name="procedimiento" required placeholder="Ej. Profilaxis, restauración…">
+    <label class="lbl mt-2">Descripción</label><textarea class="input" name="descripcion"></textarea>
+    <label class="lbl mt-2">Indicaciones al paciente</label><textarea class="input" name="indicaciones" style="min-height:60px"></textarea>
+    <button class="btn btn-primary btn-block mt-3">Guardar evolución</button>
+  </form>
+</div>
+
+{% elif tab == 'tratamientos' %}
+<div class="grid g-main">
+  <div class="card">
+    <h2 class="mb-2">Plan de tratamiento</h2>
+    {% if p.tratamientos %}
+    <table class="table"><thead><tr><th>Área</th><th>Pieza</th><th>Tratamiento</th><th>Ses.</th><th>Costo</th><th>Estado</th></tr></thead><tbody>
+      {% for t in p.tratamientos %}<tr><td class="small">{{ t.area }}</td><td>{{ t.pieza or '—' }}</td><td><b>{{ t.descripcion }}</b></td><td>{{ t.sesiones }}</td><td>Bs {{ '%.0f'|format(t.costo or 0) }}</td>
+        <td><form method="post" action="{{ url_for('doctor.tratamiento_estado', tid=t.id) }}"><select class="input" style="padding:5px 8px;font-size:12.5px" name="estado" onchange="this.form.submit()">
+          {% for k, v in ESTADOS_TRAT.items() %}<option value="{{ k }}" {{ 'selected' if t.estado==k }}>{{ v[0] }}</option>{% endfor %}</select></form></td></tr>{% endfor %}
+    </tbody></table>
+    {% set total = p.tratamientos|sum(attribute='costo') %}
+    <div class="flex between mt-2"><span class="muted small">{{ p.tratamientos|selectattr('estado','equalto','completado')|list|length }} de {{ p.tratamientos|length }} completados</span><b>Total estimado: Bs {{ '%.0f'|format(total) }}</b></div>
+    {% else %}<div class="empty">Sin tratamientos planificados.</div>{% endif %}
+  </div>
+  <form class="card" method="post" action="{{ url_for('doctor.tratamiento_nuevo', pid=p.id) }}">
+    <h2>Añadir tratamiento</h2>
+    <label class="lbl mt-2">Área</label><select class="input" name="area">{% for a in AREAS[1:] %}<option>{{ a }}</option>{% endfor %}</select>
+    <label class="lbl mt-2">Tratamiento *</label><input class="input" name="descripcion" required>
+    <div class="grid g-3 mt-2" style="gap:10px">
+      <div><label class="lbl">Pieza</label><input class="input" name="pieza"></div>
+      <div><label class="lbl">Sesiones</label><input class="input" type="number" min="1" name="sesiones" value="1"></div>
+      <div><label class="lbl">Costo (Bs)</label><input class="input" type="number" min="0" step="any" name="costo" value="0"></div>
+    </div>
+    <button class="btn btn-primary btn-block mt-3">Añadir al plan</button>
+  </form>
+</div>
+
+{% elif tab == 'citas' %}
+<div class="card">
+  {% if p.citas %}<table class="table"><thead><tr><th>Fecha</th><th>Hora</th><th>Área</th><th>Motivo</th><th>Estado</th><th></th></tr></thead><tbody>
+  {% for c in p.citas %}<tr><td>{{ c.fecha|fcorta }}</td><td><b>{{ c.hora }}</b></td><td class="small">{{ c.area }}</td><td class="muted">{{ c.motivo }}{% if c.solicitada_por_paciente %} <span class="badge b-purple">Solicitada en línea</span>{% endif %}</td><td>{{ badge_cita(c) }}</td>
+    <td class="right"><form method="post" action="{{ url_for('doctor.cita_actualizar', cid=c.id) }}" class="flex" style="justify-content:flex-end"><input type="hidden" name="solo_estado" value="1">
+      <select class="input" name="estado" style="width:140px;padding:5px 8px;font-size:12.5px" onchange="this.form.submit()">{% for k, v in ESTADOS_CITA.items() %}<option value="{{ k }}" {{ 'selected' if c.estado==k }}>{{ v[0] }}</option>{% endfor %}</select></form></td></tr>{% endfor %}
+  </tbody></table>{% else %}<div class="empty">Sin citas.</div>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

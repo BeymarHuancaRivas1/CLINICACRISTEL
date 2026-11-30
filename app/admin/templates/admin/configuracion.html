@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% set nav = 'config' %}{% set page_title = 'Configuración' %}{% set top_sub = 'Administración del sistema' %}
+{% block content %}
+<div class="page-head"><div><h1>Configuración de la clínica</h1><p>Estos datos se muestran en el menú, el inicio de sesión y los documentos impresos.</p></div></div>
+<div class="grid g-main">
+  <form class="card" method="post">
+    <div class="form-grid" style="grid-template-columns:1fr 1fr">
+      {% for k, l, d in campos %}<div style="{{ 'grid-column:span 2' if k in ['clinica_direccion','clinica_horario'] }}"><label class="lbl">{{ l }}</label><input class="input" name="{{ k }}" value="{{ valores[k] }}"></div>{% endfor %}
+    </div>
+    <div class="flex mt-3" style="justify-content:flex-end"><button class="btn btn-primary">Guardar configuración</button></div>
+  </form>
+  <div class="card">
+    <h2 class="mb-2">Vista previa</h2>
+    <div class="brand" style="border:0;padding:0">{% include 'partials/logo.html' %}<div><b>{{ valores.clinica_nombre }}</b><small>{{ valores.clinica_subtitulo }}</small></div></div>
+    <div class="data-view mt-2">
+      <div class="dv-row" style="grid-template-columns:100px 1fr"><span class="k">Institución</span><span>{{ valores.clinica_institucion or '—' }}</span></div>
+      <div class="dv-row" style="grid-template-columns:100px 1fr"><span class="k">Horario</span><span>{{ valores.clinica_horario or '—' }}</span></div>
+      <div class="dv-row" style="grid-template-columns:100px 1fr;border:0"><span class="k">Contacto</span><span>{{ valores.clinica_telefono or '—' }}</span></div>
+    </div>
+    <h3 class="mt-3">Áreas clínicas</h3>
+    <div class="opts mt-2">{% for a in AREAS %}<span class="badge b-teal">{{ a }}</span>{% endfor %}</div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% set nav = 'reportes' %}{% set page_title = 'Reportes por paciente' %}{% set top_title = 'Reportes' %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Reportes por paciente</h1><p>Resumen de citas, asistencia, tratamientos y costos de cada paciente. Abre uno para descargarlo en PDF o Excel.</p></div>
+</div>
+<form class="card filters mb-3"><input class="input grow" style="max-width:380px" name="q" value="{{ q }}" placeholder="Buscar paciente por nombre o CI"><button class="btn btn-ghost"><i class="bi bi-search"></i> Buscar</button>
+  <span class="small muted" style="margin-left:auto">{{ filas|length }} pacientes</span></form>
+<div class="card">
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Paciente</th><th>Citas</th><th>Asistencia</th><th>Tratamientos</th><th>Avance</th><th>Costo estimado</th><th>Última atención</th><th></th></tr></thead>
+    <tbody>{% for p, r in filas %}<tr>
+      <td><a class="who" style="color:inherit" href="{{ url_for('doctor.expediente', pid=p.id) }}"><span class="av">{{ p.inicial }}</span>{{ p.nombre_completo }}</a></td>
+      <td>{{ r.citas_total }}</td>
+      <td>{% if r.asistencia is not none %}<span class="badge {{ 'b-green' if r.asistencia >= 70 else 'b-rose' }}">{{ r.asistencia }}%</span>{% else %}—{% endif %}</td>
+      <td>{{ r.trat_completados }}/{{ r.trat_total }}</td>
+      <td style="width:130px"><div class="progress"><i style="width:{{ r.avance }}%"></i></div><span class="tiny muted">{{ r.avance }}%</span></td>
+      <td>Bs {{ '%.0f'|format(r.costo_total) }}</td>
+      <td class="muted small">{{ r.ultima_atencion|fcorta }}</td>
+      <td class="right"><div class="flex" style="justify-content:flex-end">
+        <a class="btn btn-soft btn-sm" href="{{ url_for('doctor.reporte_paciente', pid=p.id) }}"><i class="bi bi-file-earmark-bar-graph"></i> Ver</a>
+        <a class="btn btn-ghost btn-sm" title="Descargar PDF" href="{{ url_for('doctor.reporte_paciente', pid=p.id, descargar=1) }}"><i class="bi bi-download"></i></a>
+        <a class="btn btn-ghost btn-sm" title="Excel (CSV)" href="{{ url_for('doctor.reporte_csv', pid=p.id) }}"><i class="bi bi-filetype-csv"></i></a>
+      </div></td>
+    </tr>{% else %}<tr><td colspan="8"><div class="empty">Sin pacientes.</div></td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}

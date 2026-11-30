@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% from 'partials/comunes.html' import paginacion with context %}
+{% set nav = 'pacientes' %}{% set page_title = 'Pacientes' %}{% set top_sub = 'Administración del sistema' %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Directorio de pacientes</h1><p>Datos administrativos. La información clínica solo es visible para el odontólogo(a) y el propio paciente.</p></div>
+  <a class="btn btn-ghost" href="{{ url_for('admin.exportar', que='pacientes') }}"><i class="bi bi-download"></i> Exportar CSV</a>
+</div>
+<form class="card filters mb-3"><input class="input grow" style="max-width:360px" name="q" value="{{ q }}" placeholder="⌕  Buscar por nombre o CI"><button class="btn btn-ghost">Buscar</button><span class="small muted" style="margin-left:auto">{{ page.total }} pacientes</span></form>
+<div class="card">
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Paciente</th><th>CI</th><th>Teléfono</th><th>Registrado</th><th>Cuenta en línea</th><th>Estado</th><th></th></tr></thead>
+    <tbody>{% for p in page.items %}<tr>
+      <td><div class="who"><span class="av">{{ p.inicial }}</span>{{ p.nombre_completo }}</div></td>
+      <td class="muted">{{ p.ci or '—' }}</td><td class="muted">{{ p.telefono or '—' }}</td><td class="muted">{{ p.creado.date()|fcorta }}</td>
+      <td>{% if p.usuario %}<span class="badge b-teal">{{ p.usuario.email }}</span>{% else %}<a class="btn btn-soft btn-sm" href="{{ url_for('admin.usuario_nuevo', paciente=p.id) }}">Crear acceso</a>{% endif %}</td>
+      <td><span class="badge {{ 'b-green' if p.activo else 'b-gray' }}">{{ 'Activo' if p.activo else 'Inactivo' }}</span></td>
+      <td class="right"><div class="flex" style="justify-content:flex-end"><a class="btn btn-soft btn-sm" href="{{ url_for('admin.reporte_paciente', pid=p.id) }}"><i class="bi bi-file-earmark-bar-graph"></i> Reporte</a><form method="post" action="{{ url_for('admin.paciente_estado', pid=p.id) }}"><button class="btn btn-ghost btn-sm">{{ 'Desactivar' if p.activo else 'Activar' }}</button></form></div></td>
+    </tr>{% else %}<tr><td colspan="7"><div class="empty">Sin resultados.</div></td></tr>{% endfor %}</tbody>
+  </table></div>
+  {{ paginacion(page, 'admin.pacientes') }}
+</div>
+{% endblock %}

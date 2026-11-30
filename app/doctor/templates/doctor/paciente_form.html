@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% from 'partials/comunes.html' import filiacion %}
+{% set nav = 'pacientes' %}{% set page_title = 'Editar paciente' if p else 'Registrar paciente' %}{% set top_title = 'Directorio y seguimiento' %}
+{% block content %}
+<a class="back" href="{{ url_for('doctor.expediente', pid=p.id) if p else url_for('doctor.pacientes') }}">‹ Volver</a>
+<div class="page-head"><div><h1>{{ page_title }}</h1><p>Datos de filiación (sección 1 de la historia clínica).</p></div></div>
+<form method="post" class="card" style="max-width:900px">
+  {{ filiacion(p, f) }}
+  {% if p %}<label class="check mt-3"><input type="checkbox" name="activo" {{ 'checked' if p.activo }}> Paciente activo</label>{% endif %}
+  <div class="flex mt-3" style="justify-content:flex-end">
+    <a class="btn btn-ghost" href="{{ url_for('doctor.expediente', pid=p.id) if p else url_for('doctor.pacientes') }}">Cancelar</a>
+    <button class="btn btn-primary">Guardar</button>
+  </div>
+</form>
+{% endblock %}
