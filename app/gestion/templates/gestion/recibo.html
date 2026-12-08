@@ -1,0 +1,37 @@
+{% extends 'gestion/_doc_base.html' %}
+{% from 'partials/membrete.html' import membrete, firmas with context %}
+{% set nav = 'pagos' if current_user.rol == 'paciente' else 'caja' %}{% set page_title = 'Recibo N° ' ~ pago.numero %}{% set top_title = 'Recibo de pago' %}
+{% block content %}
+<div class="print-sheet">
+<div class="no-print doc-toolbar">
+  <a class="back m-0" href="{{ volver }}"><i class="bi bi-arrow-left"></i> Volver</a>
+  <div class="flex">
+    <button class="btn btn-ghost btn-sm" onclick="window.print()"><i class="bi bi-printer"></i> Imprimir</button>
+    <button class="btn btn-primary btn-sm" onclick="descargarPDF('#documento', 'recibo_{{ pago.numero }}.pdf', this)"><i class="bi bi-download"></i> Descargar PDF</button>
+  </div>
+</div>
+<div id="documento" class="doc">
+{{ membrete('Recibo de pago' ~ (' · ANULADO' if pago.anulado else ''), 'Comprobante interno de caja', pago.numero, pago.fecha|fcorta) }}
+<div class="card">
+  <div class="kv">
+    <div class="tile" style="grid-column:span 2"><div class="k">Recibí de</div><div class="v">{{ pago.paciente.nombre_completo }}</div></div>
+    <div class="tile"><div class="k">C.I.</div><div class="v">{{ pago.paciente.ci or '—' }}</div></div>
+    <div class="tile"><div class="k">Método</div><div class="v">{{ pago.metodo_nombre }}</div></div>
+    <div class="tile" style="grid-column:span 3"><div class="k">Por concepto de</div><div class="v">{{ pago.concepto or '—' }}{% if pago.tratamiento and pago.tratamiento.pieza and pago.tratamiento.pieza != '—' %} (pieza {{ pago.tratamiento.pieza }}){% endif %}</div></div>
+    <div class="tile"><div class="k">La suma de</div><div class="v" style="font-size:16px">{{ pago.monto|dinero }}</div></div>
+  </div>
+</div>
+<section class="card">
+  <div class="section-title"><h3>Estado de cuenta del paciente</h3></div>
+  <table class="table"><tbody>
+    <tr><td>Costo total de tratamientos</td><td class="right">{{ s.costo|dinero }}</td></tr>
+    <tr><td>Total pagado a la fecha</td><td class="right">{{ s.pagado|dinero }}</td></tr>
+    <tr><td><b>Saldo pendiente</b></td><td class="right"><b>{{ s.saldo|dinero }}</b></td></tr>
+  </tbody></table>
+  {% if pago.anulado %}<p class="small mt-2"><b>Recibo anulado.</b> Motivo: {{ pago.motivo_anulacion }}</p>{% endif %}
+</section>
+{{ firmas('Firma del paciente', 'Recibí conforme · Caja', nota_izq='C.I. ' ~ (pago.paciente.ci or '...................'), nota_der=pago.usuario.nombre if pago.usuario else None) }}
+<div class="doc-foot"><span>{{ CLINICA }} {{ CLINICA_SUB }} · Recibo interno, no válido como factura</span><span>Recibo N° {{ pago.numero }}</span></div>
+</div>
+</div>
+{% endblock %}

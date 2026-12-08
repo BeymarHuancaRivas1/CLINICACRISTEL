@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% set nav = 'pagos' %}{% set page_title = 'Mis pagos' %}{% set top_sub = 'Portal del paciente' %}
+{% block content %}
+<div class="page-head"><div><h1>Mis pagos</h1><p>Tu estado de cuenta y los recibos emitidos por la clínica.</p></div></div>
+<div class="grid g-3 mb-3">
+  <div class="card stat"><div class="lbl">Costo de tus tratamientos</div><div class="num">{{ s.costo|dinero }}</div></div>
+  <div class="card stat" style="--c:var(--green)"><div class="lbl">Pagado</div><div class="num">{{ s.pagado|dinero }}</div>
+    <div class="progress mt-1"><i style="width:{{ [100, (100 * s.pagado / s.costo) if s.costo else 0]|min }}%"></i></div></div>
+  <div class="card stat" style="--c:var(--pink)"><div class="lbl">Saldo pendiente</div><div class="num">{{ s.saldo|dinero }}</div>{% if s.a_favor %}<div class="foot">Saldo a favor: {{ s.a_favor|dinero }}</div>{% endif %}</div>
+</div>
+<div class="grid g-2">
+  <div class="card">
+    <h2 class="mb-2">Recibos</h2>
+    {% set validos = p.pagos|rejectattr('anulado')|list %}
+    {% if validos %}
+    <table class="table"><thead><tr><th>Recibo</th><th>Fecha</th><th>Concepto</th><th class="right">Monto</th><th></th></tr></thead><tbody>
+    {% for x in validos %}<tr><td><b>{{ x.numero }}</b></td><td class="small">{{ x.fecha|fcorta }}</td><td class="small">{{ x.concepto }}<div class="tiny muted">{{ x.metodo_nombre }}</div></td>
+      <td class="right"><b>{{ x.monto|dinero }}</b></td><td class="right"><a class="btn btn-ghost btn-sm" href="{{ url_for('paciente.recibo', pid=x.id) }}"><i class="bi bi-download"></i></a></td></tr>{% endfor %}
+    </tbody></table>
+    {% else %}<div class="empty">Aún no tienes pagos registrados.</div>{% endif %}
+  </div>
+  <div class="card">
+    <h2 class="mb-2">Por tratamiento</h2>
+    {% for t in p.tratamientos if t.estado != 'suspendido' %}{% set pg = pagado_tratamiento(t) %}
+      <div style="padding:9px 0;border-bottom:1px solid var(--line-2)">
+        <div class="flex between"><b class="small">{{ t.descripcion }}</b><span class="small">{{ pg|dinero }} / {{ (t.costo or 0)|dinero }}</span></div>
+        <div class="progress mt-1"><i style="width:{{ [100, (100 * pg / t.costo) if t.costo else 100]|min }}%"></i></div>
+      </div>
+    {% else %}<div class="empty">Sin tratamientos.</div>{% endfor %}
+    <p class="tiny muted mt-2">Los pagos se realizan en la clínica: efectivo, QR, transferencia o tarjeta.</p>
+  </div>
+</div>
+{% endblock %}

@@ -53,6 +53,11 @@ def inicio():
         "historias": HistoriaClinica.query.count() + FichaAdmision.query.count(),
         "nuevos_mes": Paciente.query.filter(Paciente.creado >= hoy.replace(day=1)).count(),
     }
+    from app.models import Pago, Gasto, Insumo
+    ini = hoy.replace(day=1)
+    stats["ingresos_mes"] = sum(x.monto for x in Pago.query.filter(Pago.fecha >= ini, Pago.anulado.is_(False)))
+    stats["gastos_mes"] = sum(g.monto for g in Gasto.query.filter(Gasto.fecha >= ini))
+    stats["stock_bajo"] = sum(1 for i in Insumo.query.filter_by(activo=True) if i.bajo_stock)
     doctor = Usuario.query.filter_by(rol="doctor").first()
     actividad = Actividad.query.order_by(Actividad.fecha.desc()).limit(8).all()
     por_estado = Counter(c.estado for c in Cita.query.all())
@@ -182,6 +187,12 @@ def usuario_eliminar(uid):
         if u.paciente:
             u.paciente.usuario = None  # el expediente clínico se conserva
         Actividad.query.filter_by(usuario_id=u.id).update({"usuario_id": None})
+        # Los registros de caja, gastos, inventario y recetas se conservan sin autor
+        from app.models import Pago, Gasto, MovimientoInventario, Receta
+        Pago.query.filter_by(registrado_por=u.id).update({"registrado_por": None})
+        Gasto.query.filter_by(usuario_id=u.id).update({"usuario_id": None})
+        MovimientoInventario.query.filter_by(usuario_id=u.id).update({"usuario_id": None})
+        Receta.query.filter_by(doctor_id=u.id).update({"doctor_id": None})
         registrar(f"Eliminó la cuenta de {u.nombre} ({u.email})", "usuarios")
         db.session.delete(u)
         db.session.commit()
@@ -231,8 +242,12 @@ def citas():
 @bp.route("/citas/<int:cid>/estado", methods=["POST"])
 def cita_estado(cid):
     c = db.session.get(Cita, cid) or abort(404)
+    antes = c.estado
     c.estado = request.form.get("estado", c.estado)
     registrar(f"Cambió la cita de {c.paciente.nombre_completo} a '{ESTADOS_CITA[c.estado][0]}'", "agenda")
+    if c.estado != antes and c.estado != "atendida":
+        from app.doctor.routes import avisar_cita
+        avisar_cita(c)
     db.session.commit()
     flash("Cita actualizada.", "success")
     return redirect(request.referrer or url_for("admin.citas"))

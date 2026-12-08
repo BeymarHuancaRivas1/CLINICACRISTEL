@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% set nav = 'medicamentos' %}{% set page_title = 'Vademécum' %}{% set top_sub = 'Medicamentos para recetas' %}
+{% block content %}
+<div class="page-head"><div><h1>Vademécum</h1><p>Medicamentos frecuentes. Al emitir una receta se completan solos.</p></div></div>
+<div class="grid g-main">
+  <div class="card">
+    <form class="filters mb-2"><input class="input grow" style="max-width:320px" name="q" value="{{ q }}" placeholder="Buscar por nombre o grupo"><button class="btn btn-ghost">Buscar</button></form>
+    {% if items %}
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Medicamento</th><th>Grupo</th><th>Dosis sugerida</th><th></th></tr></thead>
+      <tbody>{% for m in items %}<tr style="{{ 'opacity:.5' if not m.activo }}">
+        <td><b>{{ m.nombre }}</b> <span class="small muted">{{ m.concentracion or '' }}</span><div class="tiny muted">{{ m.presentacion or '' }}</div></td>
+        <td><span class="badge b-teal">{{ m.grupo or '—' }}</span></td><td class="small">{{ m.dosis_sugerida or '—' }}</td>
+        <td class="right"><a class="btn btn-ghost btn-sm" href="?q={{ q }}&editar={{ m.id }}">Editar</a></td>
+      </tr>{% endfor %}</tbody></table></div>
+    {% else %}<div class="empty">Sin resultados.</div>{% endif %}
+  </div>
+  <form class="card" method="post" style="align-self:start">
+    {% set m = editar %}
+    <h2>{{ 'Editar medicamento' if m else 'Nuevo medicamento' }}</h2>{% if m %}<input type="hidden" name="id" value="{{ m.id }}">{% endif %}
+    <label class="lbl mt-2">Nombre genérico *</label><input class="input" name="nombre" required value="{{ m.nombre if m }}">
+    <div class="grid g-2 mt-2" style="gap:10px">
+      <div><label class="lbl">Concentración</label><input class="input" name="concentracion" value="{{ m.concentracion or '' if m }}" placeholder="500 mg"></div>
+      <div><label class="lbl">Presentación</label><input class="input" name="presentacion" value="{{ m.presentacion or '' if m }}" placeholder="Tabletas"></div>
+    </div>
+    <label class="lbl mt-2">Grupo</label><input class="input" name="grupo" list="grupos" value="{{ m.grupo or '' if m }}">
+    <datalist id="grupos"><option>Analgésico</option><option>Antiinflamatorio (AINE)</option><option>Antibiótico</option><option>Antiséptico bucal</option><option>Corticoide</option><option>Antifúngico</option><option>Antiviral</option></datalist>
+    <label class="lbl mt-2">Dosis sugerida</label><input class="input" name="dosis_sugerida" value="{{ m.dosis_sugerida or '' if m }}" placeholder="1 tableta cada 8 horas por 3 días">
+    {% if m %}<label class="flex mt-2 small"><input type="checkbox" name="activo" value="1" {{ 'checked' if m.activo }}> Disponible para recetas</label>{% endif %}
+    <div class="flex mt-3">{% if m %}<a class="btn btn-ghost" href="?">Cancelar</a>{% endif %}<button class="btn btn-primary grow">Guardar</button></div>
+  </form>
+</div>
+{% endblock %}

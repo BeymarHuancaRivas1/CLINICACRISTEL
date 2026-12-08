@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% set nav = 'gastos' %}{% set page_title = 'Gastos y balance' %}{% set top_sub = 'Finanzas de la clínica' %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Gastos y balance</h1><p>Registra los egresos y compáralos con lo cobrado en caja.</p></div>
+  <button class="btn btn-primary btn-lg" onclick="abrirModal('nuevo-gasto')"><i class="bi bi-plus-lg"></i> Registrar gasto</button>
+</div>
+{% set util = total_ingresos - total_gastos %}
+<div class="grid g-3 mb-3">
+  <div class="card stat" style="--c:var(--green);--cb:var(--green-soft)"><div class="ic"><i class="bi bi-arrow-down-left"></i></div><div class="lbl">Ingresos (caja)</div><div class="num">{{ total_ingresos|dinero }}</div><div class="foot">{{ desde|fcorta }} – {{ hasta|fcorta }}</div></div>
+  <div class="card stat" style="--c:var(--pink);--cb:var(--pink-soft)"><div class="ic"><i class="bi bi-arrow-up-right"></i></div><div class="lbl">Gastos</div><div class="num">{{ total_gastos|dinero }}</div><div class="foot">{{ items|length }} registro(s)</div></div>
+  <div class="card stat" style="--c:{{ 'var(--green)' if util >= 0 else 'var(--pink)' }}"><div class="ic"><i class="bi bi-graph-up"></i></div><div class="lbl">Resultado del periodo</div><div class="num" style="color:{{ 'var(--green)' if util >= 0 else 'var(--pink)' }}">{{ util|dinero }}</div><div class="foot">{{ 'Utilidad' if util >= 0 else 'Pérdida' }}</div></div>
+</div>
+
+<div class="grid g-main mb-3">
+  <div class="card">
+    <div class="card-head"><div><h2>Balance de los últimos 6 meses</h2><p>Ingresos cobrados frente a gastos registrados.</p></div>
+      <div class="flex small"><span class="flex" style="gap:5px"><i style="width:10px;height:10px;background:var(--green);display:inline-block;border-radius:2px"></i>Ingresos</span>
+        <span class="flex" style="gap:5px"><i style="width:10px;height:10px;background:var(--pink);display:inline-block;border-radius:2px"></i>Gastos</span></div></div>
+    <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:12px;align-items:end;height:200px">
+      {% for mes, ing, egr in balance %}
+      <div style="display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end">
+        <div style="display:flex;gap:4px;align-items:flex-end;height:160px">
+          <div title="Ingresos {{ ing|dinero }}" style="width:18px;background:var(--green);border-radius:3px 3px 0 0;height:{{ (100 * ing / tope)|round(1) }}%"></div>
+          <div title="Gastos {{ egr|dinero }}" style="width:18px;background:var(--pink);border-radius:3px 3px 0 0;height:{{ (100 * egr / tope)|round(1) }}%"></div>
+        </div>
+        <div class="tiny muted mt-1">{{ mes }}</div>
+        <div class="tiny" style="color:{{ 'var(--green)' if ing - egr >= 0 else 'var(--pink)' }}"><b>{{ '%.0f'|format(ing - egr) }}</b></div>
+      </div>{% endfor %}
+    </div>
+  </div>
+  <div class="card">
+    <h2 class="mb-2">Gastos por categoría</h2>
+    {% for c, v in por_cat %}
+      <div class="mb-2"><div class="flex between small"><span>{{ c }}</span><b>{{ v|dinero }}</b></div>
+        <div class="progress"><i style="width:{{ (100 * v / total_gastos)|round(1) if total_gastos else 0 }}%;background:var(--pink)"></i></div></div>
+    {% else %}<div class="empty">Sin gastos en el periodo.</div>{% endfor %}
+  </div>
+</div>
+
+<form class="card filters mb-3">
+  <div><label class="lbl">Desde</label><input class="input" type="date" name="desde" value="{{ desde.isoformat() }}"></div>
+  <div><label class="lbl">Hasta</label><input class="input" type="date" name="hasta" value="{{ hasta.isoformat() }}"></div>
+  <div><label class="lbl">Categoría</label><select class="input" name="categoria"><option value="">Todas</option>{% for c in CATEGORIAS %}<option {{ 'selected' if cat==c }}>{{ c }}</option>{% endfor %}</select></div>
+  <div style="align-self:flex-end" class="flex"><button class="btn btn-ghost">Filtrar</button>
+    <a class="btn btn-ghost" href="?{{ request.query_string.decode() }}&exportar=1"><i class="bi bi-filetype-csv"></i> Excel</a></div>
+</form>
+<div class="card">
+  {% if items %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Fecha</th><th>Categoría</th><th>Descripción</th><th>Proveedor</th><th>Comprobante</th><th class="right">Monto</th><th></th></tr></thead>
+    <tbody>{% for g in items %}<tr>
+      <td class="small">{{ g.fecha|fcorta }}</td><td><span class="badge b-gray">{{ g.categoria or 'Otros' }}</span></td><td><b>{{ g.descripcion }}</b></td>
+      <td class="small muted">{{ g.proveedor.nombre if g.proveedor else '—' }}</td><td class="small">{{ g.comprobante or '—' }}</td>
+      <td class="right"><b>{{ g.monto|dinero }}</b></td>
+      <td class="right"><form method="post" action="{{ url_for('gestion.gasto_eliminar', gid=g.id) }}" data-confirm="¿Eliminar este gasto?"><button class="btn btn-danger btn-sm"><i class="bi bi-trash"></i></button></form></td>
+    </tr>{% endfor %}</tbody></table></div>
+  {% else %}<div class="empty"><div class="ico"><i class="bi bi-wallet2"></i></div>No hay gastos registrados en este periodo.</div>{% endif %}
+</div>
+
+<div class="modal fade" id="nuevo-gasto" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+  <div class="flex between"><h2>Registrar gasto</h2><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <form method="post" class="form-grid mt-2" style="grid-template-columns:1fr 1fr">
+    <div><label class="lbl">Fecha</label><input class="input" type="date" name="fecha" value="{{ hoy.isoformat() }}"></div>
+    <div><label class="lbl">Categoría</label><select class="input" name="categoria">{% for c in CATEGORIAS %}<option>{{ c }}</option>{% endfor %}</select></div>
+    <div style="grid-column:span 2"><label class="lbl">Descripción *</label><input class="input" name="descripcion" required placeholder="Ej. Compra de resinas, pago de luz…"></div>
+    <div><label class="lbl">Monto (Bs) *</label><input class="input" type="number" min="0.01" step="0.01" name="monto" required></div>
+    <div><label class="lbl">N° de factura / recibo</label><input class="input" name="comprobante"></div>
+    <div style="grid-column:span 2"><label class="lbl">Proveedor</label><select class="input" name="proveedor_id"><option value="">—</option>{% for pv in proveedores %}<option value="{{ pv.id }}">{{ pv.nombre }}</option>{% endfor %}</select></div>
+    <div style="grid-column:span 2" class="flex between mt-1"><button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-primary">Guardar gasto</button></div>
+  </form>
+</div></div></div>
+{% endblock %}

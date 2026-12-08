@@ -17,7 +17,7 @@
 </div>
 
 <nav class="tabs">
-  {% for k, t, n in [('resumen','Resumen',None),('historias','Historias y fichas',(p.historias|length)+(p.fichas|length)),('odontograma','Odontograma',None),('evoluciones','Evoluciones',p.evoluciones|length),('tratamientos','Tratamientos',p.tratamientos|length),('citas','Citas',p.citas|length)] %}
+  {% for k, t, n in [('resumen','Resumen',None),('historias','Historias y fichas',(p.historias|length)+(p.fichas|length)),('odontograma','Odontograma',None),('evoluciones','Evoluciones',p.evoluciones|length),('tratamientos','Tratamientos',p.tratamientos|length),('pagos','Pagos',p.pagos|length),('recetas','Recetas',p.recetas|length),('consentimientos','Consentimientos',p.consentimientos|length),('citas','Citas',p.citas|length)] %}
     <a href="?tab={{ k }}" class="{{ 'active' if tab==k }}">{{ t }}{% if n %}<span class="badge b-gray">{{ n }}</span>{% endif %}</a>
   {% endfor %}
 </nav>
@@ -58,6 +58,16 @@
       <a class="link-card" href="{{ url_for('doctor.odontograma', pid=p.id) }}"><span class="av">O</span><div><b>Odontograma</b><small>Piezas y estados registrados</small></div><span class="arrow">→</span></a>
       <a class="link-card" href="?tab=tratamientos"><span class="av">T</span><div><b>Plan de tratamiento</b><small>Procedimientos y seguimiento</small></div><span class="arrow">→</span></a>
       <a class="link-card" href="?tab=evoluciones"><span class="av">E</span><div><b>Evoluciones</b><small>Notas por cada visita</small></div><span class="arrow">→</span></a>
+      <a class="link-card" href="{{ url_for('gestion.receta_nueva', pid=p.id) }}"><span class="av">R</span><div><b>Nueva receta</b><small>Prescripción imprimible</small></div><span class="arrow">→</span></a>
+      <a class="link-card" href="{{ url_for('gestion.consentimiento_nuevo', pid=p.id) }}"><span class="av">C</span><div><b>Consentimiento informado</b><small>Para exodoncias, endodoncias…</small></div><span class="arrow">→</span></a>
+    </div>
+    <div class="card mt-3">
+      <div class="flex between"><h3>Estado de cuenta</h3><a class="small" href="?tab=pagos"><b>Ver pagos →</b></a></div>
+      <div class="grid g-3 mt-2" style="gap:8px">
+        <div class="tile"><div class="k">Tratamientos</div><div class="v" style="font-size:13px">{{ saldo.costo|dinero }}</div></div>
+        <div class="tile"><div class="k">Pagado</div><div class="v" style="font-size:13px">{{ saldo.pagado|dinero }}</div></div>
+        <div class="tile"><div class="k">Saldo</div><div class="v" style="font-size:13px;{{ 'color:var(--pink)' if saldo.saldo }}">{{ saldo.saldo|dinero }}</div></div>
+      </div>
     </div>
     <div class="card mt-3 data-view">
       <h3 class="mb-2">Filiación</h3>
@@ -130,8 +140,9 @@
   <div class="card">
     <h2 class="mb-2">Plan de tratamiento</h2>
     {% if p.tratamientos %}
-    <table class="table"><thead><tr><th>Área</th><th>Pieza</th><th>Tratamiento</th><th>Ses.</th><th>Costo</th><th>Estado</th></tr></thead><tbody>
-      {% for t in p.tratamientos %}<tr><td class="small">{{ t.area }}</td><td>{{ t.pieza or '—' }}</td><td><b>{{ t.descripcion }}</b></td><td>{{ t.sesiones }}</td><td>Bs {{ '%.0f'|format(t.costo or 0) }}</td>
+    <table class="table"><thead><tr><th>Área</th><th>Pieza</th><th>Tratamiento</th><th>Ses.</th><th>Costo</th><th>Pagado</th><th>Estado</th></tr></thead><tbody>
+      {% for t in p.tratamientos %}{% set pg = pagado_tratamiento(t) %}<tr><td class="small">{{ t.area }}</td><td>{{ t.pieza or '—' }}</td><td><b>{{ t.descripcion }}</b></td><td>{{ t.sesiones }}</td><td>Bs {{ '%.0f'|format(t.costo or 0) }}</td>
+        <td class="small">{% if pg >= (t.costo or 0) and t.costo %}<span class="badge b-green">Pagado</span>{% else %}Bs {{ '%.0f'|format(pg) }}{% endif %}</td>
         <td><form method="post" action="{{ url_for('doctor.tratamiento_estado', tid=t.id) }}"><select class="input" style="padding:5px 8px;font-size:12.5px" name="estado" onchange="this.form.submit()">
           {% for k, v in ESTADOS_TRAT.items() %}<option value="{{ k }}" {{ 'selected' if t.estado==k }}>{{ v[0] }}</option>{% endfor %}</select></form></td></tr>{% endfor %}
     </tbody></table>
@@ -141,15 +152,62 @@
   </div>
   <form class="card" method="post" action="{{ url_for('doctor.tratamiento_nuevo', pid=p.id) }}">
     <h2>Añadir tratamiento</h2>
-    <label class="lbl mt-2">Área</label><select class="input" name="area">{% for a in AREAS[1:] %}<option>{{ a }}</option>{% endfor %}</select>
-    <label class="lbl mt-2">Tratamiento *</label><input class="input" name="descripcion" required>
+    {% if servicios %}<label class="lbl mt-2">Desde el arancel <span class="muted small">(opcional)</span></label>
+    <select class="input" id="t-servicio"><option value="">— Elegir un servicio —</option>
+      {% for sv in servicios %}<option data-area="{{ sv.area }}" data-nombre="{{ sv.nombre }}" data-precio="{{ sv.precio }}" data-sesiones="{{ sv.sesiones }}">{{ sv.area }} · {{ sv.nombre }} — {{ sv.precio|dinero }}</option>{% endfor %}</select>{% endif %}
+    <label class="lbl mt-2">Área</label><select class="input" name="area" id="t-area">{% for a in AREAS[1:] %}<option>{{ a }}</option>{% endfor %}</select>
+    <label class="lbl mt-2">Tratamiento *</label><input class="input" name="descripcion" id="t-desc" required>
     <div class="grid g-3 mt-2" style="gap:10px">
       <div><label class="lbl">Pieza</label><input class="input" name="pieza"></div>
-      <div><label class="lbl">Sesiones</label><input class="input" type="number" min="1" name="sesiones" value="1"></div>
-      <div><label class="lbl">Costo (Bs)</label><input class="input" type="number" min="0" step="any" name="costo" value="0"></div>
+      <div><label class="lbl">Sesiones</label><input class="input" type="number" min="1" name="sesiones" id="t-ses" value="1"></div>
+      <div><label class="lbl">Costo (Bs)</label><input class="input" type="number" min="0" step="any" name="costo" id="t-costo" value="0"></div>
     </div>
     <button class="btn btn-primary btn-block mt-3">Añadir al plan</button>
   </form>
+</div>
+
+{% elif tab == 'pagos' %}
+<div class="grid g-4 mb-3">
+  <div class="card stat"><div class="lbl">Costo de tratamientos</div><div class="num">{{ saldo.costo|dinero }}</div><div class="foot">Sin contar suspendidos</div></div>
+  <div class="card stat" style="--c:var(--green)"><div class="lbl">Pagado</div><div class="num">{{ saldo.pagado|dinero }}</div></div>
+  <div class="card stat" style="--c:var(--pink)"><div class="lbl">Saldo pendiente</div><div class="num">{{ saldo.saldo|dinero }}</div>{% if saldo.a_favor %}<div class="foot">A favor: {{ saldo.a_favor|dinero }}</div>{% endif %}</div>
+  <div class="card stat"><div class="lbl">Avance de pago</div><div class="num">{{ (100 * saldo.pagado / saldo.costo)|round|int if saldo.costo else 0 }}%</div>
+    <div class="progress"><i style="width:{{ [100, (100 * saldo.pagado / saldo.costo) if saldo.costo else 0]|min }}%"></i></div></div>
+</div>
+<div class="card">
+  <div class="card-head"><h2>Pagos del paciente</h2><a class="btn btn-primary" href="{{ url_for('gestion.caja', paciente=p.id) }}"><i class="bi bi-plus-lg"></i> Registrar pago</a></div>
+  {% if p.pagos %}
+  <table class="table"><thead><tr><th>Recibo</th><th>Fecha</th><th>Concepto</th><th>Método</th><th class="right">Monto</th><th></th></tr></thead><tbody>
+  {% for x in p.pagos %}<tr style="{{ 'opacity:.55' if x.anulado }}"><td><b>{{ x.numero }}</b></td><td class="small">{{ x.fecha|fcorta }}</td><td class="small">{{ x.concepto }}</td><td class="small">{{ x.metodo_nombre }}</td>
+    <td class="right"><b>{{ x.monto|dinero }}</b>{% if x.anulado %} <span class="badge b-gray">Anulado</span>{% endif %}</td>
+    <td class="right"><a class="btn btn-ghost btn-sm" href="{{ url_for('gestion.recibo', pid=x.id, volver=url_for('doctor.expediente', pid=p.id, tab='pagos')) }}"><i class="bi bi-printer"></i></a></td></tr>{% endfor %}
+  </tbody></table>
+  {% else %}<div class="empty">No hay pagos registrados.</div>{% endif %}
+</div>
+
+{% elif tab == 'recetas' %}
+<div class="flex mb-3" style="justify-content:flex-end"><a class="btn btn-primary" href="{{ url_for('gestion.receta_nueva', pid=p.id) }}"><i class="bi bi-plus-lg"></i> Nueva receta</a></div>
+<div class="card">
+  {% if p.recetas %}
+  <table class="table"><thead><tr><th>N°</th><th>Fecha</th><th>Diagnóstico</th><th>Medicamentos</th><th></th></tr></thead><tbody>
+  {% for r in p.recetas %}<tr><td><b>{{ r.numero }}</b></td><td class="small">{{ r.fecha|fcorta }}</td><td class="small muted">{{ (r.diagnostico or '—')[:60] }}</td>
+    <td class="small">{% for it in r.items %}<div>{{ it.medicamento }} <span class="muted">· {{ it.dosis or '' }} {{ it.frecuencia or '' }}</span></div>{% endfor %}</td>
+    <td class="right"><a class="btn btn-ghost btn-sm" href="{{ url_for('gestion.receta_ver', rid=r.id) }}"><i class="bi bi-printer"></i> Ver</a></td></tr>{% endfor %}
+  </tbody></table>
+  {% else %}<div class="empty"><div class="ico"><i class="bi bi-capsule"></i></div>Este paciente no tiene recetas.</div>{% endif %}
+</div>
+
+{% elif tab == 'consentimientos' %}
+<div class="flex mb-3" style="justify-content:flex-end"><a class="btn btn-primary" href="{{ url_for('gestion.consentimiento_nuevo', pid=p.id) }}"><i class="bi bi-plus-lg"></i> Nuevo consentimiento</a></div>
+<div class="card">
+  {% if p.consentimientos %}
+  <table class="table"><thead><tr><th>N°</th><th>Fecha</th><th>Procedimiento</th><th>Decisión</th><th>Firma</th><th></th></tr></thead><tbody>
+  {% for c in p.consentimientos %}<tr><td><b>{{ c.numero }}</b></td><td class="small">{{ c.fecha|fcorta }}</td><td><b>{{ c.procedimiento }}</b>{% if c.responsable %}<div class="tiny muted">Responsable: {{ c.responsable }} ({{ c.parentesco or '—' }})</div>{% endif %}</td>
+    <td><span class="badge {{ 'b-green' if c.aceptado else 'b-rose' }}">{{ 'Acepta' if c.aceptado else 'Rechaza' }}</span></td>
+    <td><form method="post" action="{{ url_for('gestion.consentimiento_firmado', cid=c.id) }}"><button class="badge {{ 'b-green' if c.firmado else 'b-amber' }}" style="border:0;cursor:pointer" title="Cambiar">{{ 'Firmado' if c.firmado else 'Pendiente de firma' }}</button></form></td>
+    <td class="right"><a class="btn btn-ghost btn-sm" href="{{ url_for('gestion.consentimiento_ver', cid=c.id) }}"><i class="bi bi-printer"></i> Ver</a></td></tr>{% endfor %}
+  </tbody></table>
+  {% else %}<div class="empty"><div class="ico"><i class="bi bi-file-earmark-check"></i></div>Sin consentimientos registrados.</div>{% endif %}
 </div>
 
 {% elif tab == 'citas' %}
@@ -161,4 +219,14 @@
   </tbody></table>{% else %}<div class="empty">Sin citas.</div>{% endif %}
 </div>
 {% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+const sv = document.getElementById('t-servicio');
+if (sv) sv.addEventListener('change', () => {
+  const o = sv.selectedOptions[0]; if (!o.dataset.nombre) return;
+  document.getElementById('t-area').value = o.dataset.area; document.getElementById('t-desc').value = o.dataset.nombre;
+  document.getElementById('t-ses').value = o.dataset.sesiones; document.getElementById('t-costo').value = o.dataset.precio;
+});
+</script>
 {% endblock %}

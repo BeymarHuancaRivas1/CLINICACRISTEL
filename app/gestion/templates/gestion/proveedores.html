@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% set nav = 'proveedores' %}{% set page_title = 'Proveedores' %}{% set top_sub = 'Inventario y compras' %}
+{% block content %}
+<div class="page-head"><div><h1>Proveedores</h1><p>Depósitos dentales, laboratorios y empresas de servicios.</p></div></div>
+<div class="grid g-main">
+  <div class="card">
+    {% if items %}
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Proveedor</th><th>Rubro</th><th>Contacto</th><th>Insumos</th><th>Estado</th><th></th></tr></thead>
+      <tbody>{% for pv in items %}<tr>
+        <td><b>{{ pv.nombre }}</b>{% if pv.nit %}<div class="tiny muted">NIT {{ pv.nit }}</div>{% endif %}</td>
+        <td class="small">{{ pv.rubro or '—' }}</td>
+        <td class="small">{{ pv.contacto or '—' }}<div class="tiny muted">{{ pv.telefono or '' }} {{ pv.email or '' }}</div></td>
+        <td>{{ pv.insumos|length }}</td>
+        <td><span class="badge {{ 'b-green' if pv.activo else 'b-gray' }}">{{ 'Activo' if pv.activo else 'Inactivo' }}</span></td>
+        <td class="right"><a class="btn btn-ghost btn-sm" href="?editar={{ pv.id }}">Editar</a></td>
+      </tr>{% endfor %}</tbody></table></div>
+    {% else %}<div class="empty">Aún no hay proveedores.</div>{% endif %}
+  </div>
+  <form class="card" method="post" style="align-self:start">
+    {% set pv = editar %}
+    <h2>{{ 'Editar proveedor' if pv else 'Nuevo proveedor' }}</h2>{% if pv %}<input type="hidden" name="id" value="{{ pv.id }}">{% endif %}
+    <label class="lbl mt-2">Nombre / razón social *</label><input class="input" name="nombre" required value="{{ pv.nombre if pv }}">
+    <div class="grid g-2 mt-2" style="gap:10px">
+      <div><label class="lbl">NIT</label><input class="input" name="nit" value="{{ pv.nit or '' if pv }}"></div>
+      <div><label class="lbl">Rubro</label><input class="input" name="rubro" value="{{ pv.rubro or '' if pv }}" placeholder="Depósito dental"></div>
+      <div><label class="lbl">Persona de contacto</label><input class="input" name="contacto" value="{{ pv.contacto or '' if pv }}"></div>
+      <div><label class="lbl">Teléfono</label><input class="input" name="telefono" value="{{ pv.telefono or '' if pv }}"></div>
+    </div>
+    <label class="lbl mt-2">Correo</label><input class="input" type="email" name="email" value="{{ pv.email or '' if pv }}">
+    <label class="lbl mt-2">Dirección</label><input class="input" name="direccion" value="{{ pv.direccion or '' if pv }}">
+    {% if pv %}<label class="flex mt-2 small"><input type="checkbox" name="activo" value="1" {{ 'checked' if pv.activo }}> Proveedor activo</label>{% endif %}
+    <div class="flex mt-3">{% if pv %}<a class="btn btn-ghost" href="?">Cancelar</a>{% endif %}<button class="btn btn-primary grow">Guardar</button></div>
+  </form>
+</div>
+{% endblock %}

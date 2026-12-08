@@ -40,7 +40,7 @@
   <div class="card stat c-confirmada"><span class="ic"><i class="bi bi-calendar2-check"></i></span><div class="lbl">Citas</div><div class="num">{{ r.citas_total }}</div><div class="foot">{{ r.atendidas }} atendidas · {{ r.canceladas }} canceladas</div></div>
   <div class="card stat c-atendida"><span class="ic"><i class="bi bi-graph-up-arrow"></i></span><div class="lbl">Asistencia</div><div class="num">{{ (r.asistencia ~ '%') if r.asistencia is not none else '—' }}</div><div class="foot">Última atención {{ r.ultima_atencion|fcorta }}</div></div>
   <div class="card stat c-pendiente"><span class="ic"><i class="bi bi-clipboard2-pulse"></i></span><div class="lbl">Tratamientos</div><div class="num">{{ r.trat_completados }}/{{ r.trat_total }}</div><div class="foot">completados</div></div>
-  <div class="card stat c-espera"><span class="ic"><i class="bi bi-cash-coin"></i></span><div class="lbl">Costo estimado</div><div class="num">Bs {{ '%.0f'|format(r.costo_total) }}</div><div class="foot">Bs {{ '%.0f'|format(r.costo_hecho) }} realizado · Bs {{ '%.0f'|format(r.costo_pendiente) }} pendiente</div></div>
+  <div class="card stat c-espera"><span class="ic"><i class="bi bi-cash-coin"></i></span><div class="lbl">Costo estimado</div><div class="num">Bs {{ '%.0f'|format(r.costo_total) }}</div><div class="foot">Bs {{ '%.0f'|format(r.costo_hecho) }} realizado · Pagado Bs {{ '%.0f'|format(r.pagado) }} · Saldo Bs {{ '%.0f'|format(r.saldo) }}</div></div>
 </div>
 
 <div class="grid g-2 mb-3">

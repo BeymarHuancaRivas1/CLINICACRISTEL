@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% from 'partials/comunes.html' import paginacion %}
+{% set nav = 'notificaciones' %}{% set page_title = 'Notificaciones' %}
+{% block content %}
+<div class="page-head"><div><h1>Notificaciones</h1><p>Avisos del sistema sobre citas, pagos, recetas e inventario.</p></div>
+  <form method="post" action="{{ url_for('auth.notificaciones_leer') }}"><button class="btn btn-ghost"><i class="bi bi-check2-all"></i> Marcar todas como leídas</button></form></div>
+<div class="card" style="padding:0">
+  {% for a in page.items %}
+    <a class="notif-item notif-row {{ 'unread' if not a.leida }}" href="{{ url_for('auth.notificacion_abrir', nid=a.id) }}"><i class="bi {{ a.icono or 'bi-bell' }}"></i>
+      <div class="grow"><b>{{ a.titulo }}{% if not a.leida %} <span class="badge b-blue">Nueva</span>{% endif %}</b>{% if a.mensaje %}<span>{{ a.mensaje }}</span>{% endif %}</div>
+      <small>{{ a.fecha|hace }}</small></a>
+  {% else %}<div class="empty"><div class="ico"><i class="bi bi-bell-slash"></i></div>Aún no tienes notificaciones.</div>{% endfor %}
+</div>
+{{ paginacion(page, 'auth.notificaciones') }}
+{% endblock %}

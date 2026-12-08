@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% set nav = 'pacientes' %}{% set page_title = 'Nueva receta' %}{% set top_title = 'Nueva receta · ' ~ p.nombre_completo %}
+{% block content %}
+<a class="back" href="{{ url_for('doctor.expediente', pid=p.id, tab='recetas') }}">‹ Volver al expediente</a>
+<form method="post" class="card" id="form-receta">
+  <div class="card-head"><div><h2>Receta N° {{ numero }}</h2><p>{{ p.nombre_completo }} · {{ (p.edad ~ ' años') if p.edad is not none else '' }}</p></div>
+    <div style="width:180px"><label class="lbl">Fecha</label><input class="input" type="date" name="fecha" value="{{ hoy.isoformat() }}"></div></div>
+  <label class="lbl">Diagnóstico</label><input class="input" name="diagnostico" value="{{ diag }}">
+  <h3 class="mt-3 mb-2">Medicamentos</h3>
+  <datalist id="meds">{% for m in meds %}<option value="{{ m.etiqueta }}" data-id="{{ m.id }}" data-dosis="{{ m.dosis_sugerida or '' }}"></option>{% endfor %}</datalist>
+  <div class="table-wrap"><table class="table" id="tabla-items">
+    <thead><tr><th style="min-width:220px">Medicamento</th><th>Dosis</th><th>Frecuencia</th><th>Duración</th><th>Vía</th><th>Cantidad</th><th></th></tr></thead>
+    <tbody></tbody></table></div>
+  <button type="button" class="btn btn-ghost btn-sm mt-2" onclick="fila()"><i class="bi bi-plus-lg"></i> Añadir medicamento</button>
+  <label class="lbl mt-3">Indicaciones generales</label>
+  <textarea class="input" name="indicaciones" placeholder="Ej. Dieta blanda las primeras 24 h, no enjuagarse con fuerza, aplicar frío local…"></textarea>
+  <div class="flex between mt-3"><a class="btn btn-ghost" href="{{ url_for('doctor.expediente', pid=p.id, tab='recetas') }}">Cancelar</a>
+    <button class="btn btn-primary btn-lg"><i class="bi bi-check2"></i> Emitir receta</button></div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+const catalogo = {};
+document.querySelectorAll('#meds option').forEach(o => catalogo[o.value] = {id: o.dataset.id, dosis: o.dataset.dosis});
+function fila(){
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td><input class="input" name="medicamento" list="meds" placeholder="Escribe o elige…"><input type="hidden" name="medicamento_id"></td>
+    <td><input class="input" name="dosis" placeholder="1 tableta"></td>
+    <td><input class="input" name="frecuencia" placeholder="cada 8 h"></td>
+    <td><input class="input" name="duracion" placeholder="3 días"></td>
+    <td><select class="input" name="via"><option>Oral</option><option>Tópica</option><option>Enjuague</option><option>Sublingual</option><option>Intramuscular</option></select></td>
+    <td><input class="input" name="cantidad" placeholder="9" style="width:80px"></td>
+    <td><button type="button" class="btn btn-ghost btn-sm" onclick="this.closest('tr').remove()"><i class="bi bi-x-lg"></i></button></td>`;
+  const med = tr.querySelector('[name=medicamento]');
+  med.addEventListener('change', () => {
+    const c = catalogo[med.value];
+    tr.querySelector('[name=medicamento_id]').value = c ? c.id : '';
+    if (c && c.dosis) {
+      // "1 tableta cada 8 horas por 3 días" → se separa en dosis / frecuencia / duración
+      const m = c.dosis.match(/^(.*?)\s+(cada .*?)(?:\s+(?:por|durante)\s+(.*))?$/i);
+      if (m) { tr.querySelector('[name=dosis]').value = m[1]; tr.querySelector('[name=frecuencia]').value = m[2];
+               if (m[3]) tr.querySelector('[name=duracion]').value = m[3]; }
+      else tr.querySelector('[name=dosis]').value = c.dosis;
+    }
+  });
+  document.querySelector('#tabla-items tbody').appendChild(tr);
+  med.focus();
+}
+fila();
+</script>
+{% endblock %}

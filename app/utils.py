@@ -81,3 +81,41 @@ def saludo():
 
 
 HORARIOS = [f"{h:02d}:{m:02d}" for h in range(8, 19) for m in (0, 30)]
+
+
+def notificar(usuario_id, titulo, mensaje=None, url=None, icono="bi-bell"):
+    """Crea un aviso interno para un usuario (no hace commit)."""
+    if not usuario_id:
+        return
+    from app.models import Notificacion
+    db.session.add(Notificacion(usuario_id=usuario_id, titulo=titulo, mensaje=mensaje, url=url, icono=icono))
+
+
+def notificar_rol(rol, titulo, mensaje=None, url=None, icono="bi-bell"):
+    """Avisa a todos los usuarios activos de un rol (admin o doctor)."""
+    from app.models import Usuario
+    for (uid,) in db.session.query(Usuario.id).filter_by(rol=rol, activo=True).all():
+        notificar(uid, titulo, mensaje, url, icono)
+
+
+def notificar_paciente(paciente, titulo, mensaje=None, endpoint=None, icono="bi-bell"):
+    """Avisa al paciente solo si tiene cuenta en línea."""
+    if paciente and paciente.usuario_id:
+        notificar(paciente.usuario_id, titulo, mensaje, url_for(endpoint) if endpoint else None, icono)
+
+
+def siguiente_numero(modelo, inicio):
+    """Número correlativo para documentos (recibos, recetas, consentimientos)."""
+    from sqlalchemy import func
+    ultimo = db.session.query(func.max(modelo.id)).scalar() or 0
+    return str(inicio + ultimo + 1)
+
+
+def dinero(v):
+    """Formato monetario boliviano: 1.250,50"""
+    try:
+        v = float(v or 0)
+    except (TypeError, ValueError):
+        v = 0
+    entero, dec = f"{v:,.2f}".split(".")
+    return f"Bs {entero.replace(',', '.')},{dec}"

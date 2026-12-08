@@ -29,6 +29,13 @@
           ('admin.reportes','reportes','bi-bar-chart-line','Reportes'),
           ('admin.bitacora','bitacora','bi-journal-text','Bitácora'),
           ('admin.configuracion','config','bi-sliders','Configuración')] %}
+        {% set extra = [
+          ('gestion.caja','caja','bi-cash-coin','Caja y pagos'),
+          ('gestion.gastos','gastos','bi-graph-up-arrow','Gastos y balance'),
+          ('gestion.servicios','servicios','bi-tags','Servicios y aranceles'),
+          ('gestion.inventario','inventario','bi-box-seam','Inventario'),
+          ('gestion.proveedores','proveedores','bi-truck','Proveedores'),
+          ('gestion.calendario','calendario','bi-calendar-x','Días no laborables')] %}
       {% elif current_user.rol == 'doctor' %}
         {% set items = [
           ('doctor.inicio','inicio','bi-grid-1x2','Inicio'),
@@ -39,6 +46,12 @@
           ('doctor.tratamientos','tratamientos','bi-clipboard2-pulse','Tratamientos'),
           ('doctor.reportes','reportes','bi-file-earmark-bar-graph','Reportes'),
           ('doctor.solicitudes','solicitudes','bi-bell','Solicitudes')] %}
+        {% set extra = [
+          ('gestion.recetas','recetas','bi-capsule','Recetas'),
+          ('gestion.medicamentos','medicamentos','bi-prescription2','Vademécum'),
+          ('gestion.caja','caja','bi-cash-coin','Caja y pagos'),
+          ('gestion.inventario','inventario','bi-box-seam','Inventario'),
+          ('gestion.servicios','servicios','bi-tags','Aranceles')] %}
       {% else %}
         {% set items = [
           ('paciente.inicio','inicio','bi-house','Inicio'),
@@ -46,6 +59,8 @@
           ('paciente.historial','historial','bi-file-earmark-medical','Mi historial'),
           ('paciente.odontograma','odontograma','bi-grid-3x3-gap','Mi odontograma'),
           ('paciente.tratamientos','tratamientos','bi-clipboard2-pulse','Tratamientos'),
+          ('paciente.pagos','pagos','bi-wallet2','Mis pagos'),
+          ('paciente.recetas','recetas','bi-capsule','Mis recetas'),
           ('paciente.reporte','reporte','bi-file-earmark-arrow-down','Mi reporte'),
           ('paciente.perfil','perfil','bi-person-circle','Mi perfil')] %}
       {% endif %}
@@ -55,6 +70,17 @@
         </a>
       {% endfor %}
     </nav>
+    {% if extra is defined %}
+    <div class="side-sep"></div>
+    <div class="nav-title">Gestión</div>
+    <nav class="side-nav">
+      {% for ep, key, ico, label in extra %}
+        <a href="{{ url_for(ep) }}" class="{{ 'active' if nav == key }}"><i class="bi {{ ico }}"></i>{{ label }}
+          {% if key == 'inventario' %}{% set n = alertas_stock() %}{% if n %}<span class="count" title="Insumos con stock bajo">{{ n }}</span>{% endif %}{% endif %}
+        </a>
+      {% endfor %}
+    </nav>
+    {% endif %}
     <div class="side-sep"></div>
     <div class="nav-title">Clínica</div>
     <div class="small muted" style="padding:0 10px"><i class="bi bi-geo-alt"></i> {{ CLINICA_INST }}</div>
@@ -76,10 +102,19 @@
         <i class="bi bi-search"></i><input name="q" placeholder="Buscar paciente…" value="{{ request.args.get('q','') }}">
       </form>
       {% else %}<div style="margin-left:auto"></div>{% endif %}
-      {% if current_user.rol == 'doctor' %}
-        {% set n = citas_pendientes() %}
-        <a href="{{ url_for('doctor.solicitudes') }}" class="bell {{ '' if n else 'ok' }}" title="Solicitudes por confirmar"><i class="bi bi-bell{{ '-fill' if n }}"></i>{% if n %}<b>{{ n }}</b>{% endif %}</a>
-      {% endif %}
+      {% set mis_avisos = avisos() %}
+      <div class="dropdown">
+        <button class="bell {{ '' if mis_avisos else 'ok' }}" data-bs-toggle="dropdown" aria-expanded="false" title="Notificaciones"><i class="bi bi-bell{{ '-fill' if mis_avisos }}"></i>{% if mis_avisos %}<b>{{ mis_avisos|length }}</b>{% endif %}</button>
+        <div class="dropdown-menu dropdown-menu-end notif-menu">
+          <div class="flex between notif-head"><b>Notificaciones</b>
+            {% if mis_avisos %}<form method="post" action="{{ url_for('auth.notificaciones_leer') }}"><button class="btn btn-link btn-sm p-0">Marcar todas como leídas</button></form>{% endif %}</div>
+          {% for a in mis_avisos[:6] %}
+            <a class="notif-item" href="{{ url_for('auth.notificacion_abrir', nid=a.id) }}"><i class="bi {{ a.icono or 'bi-bell' }}"></i>
+              <div><b>{{ a.titulo }}</b>{% if a.mensaje %}<span>{{ a.mensaje }}</span>{% endif %}<small>{{ a.fecha|hace }}</small></div></a>
+          {% else %}<div class="empty small" style="padding:18px">No tienes avisos nuevos.</div>{% endfor %}
+          <a class="notif-all" href="{{ url_for('auth.notificaciones') }}">Ver todas</a>
+        </div>
+      </div>
       <div class="dropdown">
         <button class="user-chip" data-bs-toggle="dropdown" aria-expanded="false">
           <div class="av lg" style="width:38px;height:38px">{{ current_user.inicial }}</div>

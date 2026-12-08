@@ -1,0 +1,21 @@
+{# Modal para registrar entrada / salida / ajuste de inventario #}
+{% macro modal_movimiento(insumos, pacientes, fijo=None) %}
+<div class="modal fade" id="movimiento" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+  <div class="flex between"><h2>Movimiento de inventario</h2><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <form method="post" action="{{ url_for('gestion.movimiento') }}" class="form-grid mt-2" style="grid-template-columns:1fr 1fr">
+    <div style="grid-column:span 2"><label class="lbl">Insumo</label>
+      {% if fijo %}<input type="hidden" name="insumo_id" value="{{ fijo.id }}"><div class="tile"><b>{{ fijo.nombre }}</b> · stock {{ '%g'|format(fijo.stock) }} {{ fijo.unidad }}</div>
+      {% else %}<select class="input" name="insumo_id" id="mv-insumo" required>{% for i in insumos %}<option value="{{ i.id }}">{{ i.nombre }} ({{ '%g'|format(i.stock) }} {{ i.unidad }})</option>{% endfor %}</select>{% endif %}</div>
+    <div style="grid-column:span 2"><label class="lbl">Tipo</label><div class="opts">
+      {% if current_user.rol == 'admin' %}<label class="opt"><input type="radio" name="tipo" value="entrada" checked><span>Entrada (compra)</span></label>{% endif %}
+      <label class="opt"><input type="radio" name="tipo" value="salida" {{ 'checked' if current_user.rol != 'admin' }}><span>Salida (uso)</span></label>
+      {% if current_user.rol == 'admin' %}<label class="opt"><input type="radio" name="tipo" value="ajuste"><span>Ajuste (conteo físico)</span></label>{% endif %}</div></div>
+    <div><label class="lbl">Cantidad</label><input class="input" type="number" min="0" step="any" name="cantidad" required></div>
+    {% if current_user.rol == 'admin' %}<div><label class="lbl">Costo unitario (entradas)</label><input class="input" type="number" min="0" step="0.01" name="costo_unitario" placeholder="Opcional"></div>{% else %}<div></div>{% endif %}
+    <div style="grid-column:span 2"><label class="lbl">Usado en el paciente (opcional)</label><select class="input" name="paciente_id"><option value="">—</option>{% for p in pacientes %}<option value="{{ p.id }}">{{ p.apellidos }} {{ p.nombres }}</option>{% endfor %}</select></div>
+    <div style="grid-column:span 2"><label class="lbl">Motivo / observación</label><input class="input" name="motivo" placeholder="Ej. Compra factura 1234, restauración pieza 16…"></div>
+    <p class="tiny muted" style="grid-column:span 2;margin:0">En un <b>ajuste</b>, la cantidad es el stock real contado.</p>
+    <div style="grid-column:span 2" class="flex between"><button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-primary">Registrar</button></div>
+  </form>
+</div></div></div>
+{% endmacro %}

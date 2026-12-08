@@ -1,11 +1,11 @@
 from datetime import datetime
 
-from flask import Blueprint, render_template, request, redirect, url_for, flash
+from flask import Blueprint, render_template, request, redirect, url_for, flash, abort
 from flask_login import login_user, logout_user, login_required, current_user
 
 from app.extensions import db
-from app.models import Usuario, Paciente, ROLES
-from app.utils import registrar, parse_fecha
+from app.models import Usuario, Paciente, Notificacion, ROLES
+from app.utils import registrar, parse_fecha, notificar_rol
 
 bp = Blueprint("auth", __name__, template_folder="templates")
 
@@ -68,13 +68,15 @@ def registro():
                     telefono=f.get("telefono"))
         u.set_password(f["password"])
         db.session.add(u)
-        if existente:  # el doctor ya lo había registrado: se vincula su expediente
+        if existente:
             existente.usuario = u
         else:
             db.session.add(Paciente(usuario=u, nombres=f["nombres"].strip(), apellidos=f["apellidos"].strip(),
                                     ci=ci, telefono=f.get("telefono"), sexo=f.get("sexo") or None,
                                     fecha_nacimiento=parse_fecha(f.get("fecha_nacimiento"))))
         registrar(f"Nuevo paciente registrado en línea: {u.nombre}", "acceso")
+        notificar_rol("admin", "Nuevo paciente en línea", f"{u.nombre} creó su cuenta", url_for("admin.pacientes"),
+                      "bi-person-plus")
         db.session.commit()
         login_user(u)
         flash("¡Bienvenido(a)! Tu cuenta fue creada correctamente.", "success")
@@ -108,3 +110,31 @@ def cuenta():
             flash("Contraseña actualizada.", "success")
             return redirect(url_for("auth.cuenta"))
     return render_template("auth/cuenta.html")
+
+
+# ------------------------------------------------------------------ Notificaciones (todos los roles)
+@bp.route("/notificaciones")
+@login_required
+def notificaciones():
+    page = (Notificacion.query.filter_by(usuario_id=current_user.id).order_by(Notificacion.fecha.desc())
+            .paginate(page=request.args.get("page", 1, type=int), per_page=20, error_out=False))
+    return render_template("notificaciones.html", page=page)
+
+
+@bp.route("/notificaciones/<int:nid>")
+@login_required
+def notificacion_abrir(nid):
+    n = db.session.get(Notificacion, nid) or abort(404)
+    if n.usuario_id != current_user.id:
+        abort(403)
+    n.leida = True
+    db.session.commit()
+    return redirect(n.url or url_for("auth.notificaciones"))
+
+
+@bp.route("/notificaciones/leer", methods=["POST"])
+@login_required
+def notificaciones_leer():
+    Notificacion.query.filter_by(usuario_id=current_user.id, leida=False).update({"leida": True})
+    db.session.commit()
+    return redirect(request.referrer or url_for("auth.notificaciones"))

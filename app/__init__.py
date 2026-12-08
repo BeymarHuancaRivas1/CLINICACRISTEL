@@ -18,11 +18,13 @@ def create_app(config_class=Config):
     from app.admin.routes import bp as admin_bp
     from app.doctor.routes import bp as doctor_bp
     from app.paciente.routes import bp as paciente_bp
+    from app.gestion.routes import bp as gestion_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(admin_bp, url_prefix="/admin")
     app.register_blueprint(doctor_bp, url_prefix="/doctor")
     app.register_blueprint(paciente_bp, url_prefix="/paciente")
+    app.register_blueprint(gestion_bp, url_prefix="/gestion")
 
     from app import utils
     from app.models import Configuracion, ESTADOS_CITA, ESTADOS_TRATAMIENTO, AREAS
@@ -32,6 +34,7 @@ def create_app(config_class=Config):
     app.jinja_env.filters["flarga"] = utils.fecha_larga
     app.jinja_env.filters["hace"] = utils.hace
     app.jinja_env.filters["mes_anio"] = utils.mes_anio
+    app.jinja_env.filters["dinero"] = utils.dinero
 
     @app.context_processor
     def globales():
@@ -55,7 +58,26 @@ def create_app(config_class=Config):
             except Exception:
                 return defecto
 
-        return dict(cfg=cfg, CLINICA=nombre, CLINICA_SUB=sub, CLINICA_INST=inst, citas_pendientes=citas_pendientes,
+        def avisos():
+            """Notificaciones sin leer del usuario actual (para la campana)."""
+            from flask_login import current_user as cu
+            from app.models import Notificacion
+            if not cu.is_authenticated:
+                return []
+            try:
+                return (Notificacion.query.filter_by(usuario_id=cu.id, leida=False)
+                        .order_by(Notificacion.fecha.desc()).limit(20).all())
+            except Exception:
+                return []
+
+        def alertas_stock():
+            from app.models import Insumo
+            try:
+                return sum(1 for i in Insumo.query.filter_by(activo=True) if i.bajo_stock)
+            except Exception:
+                return 0
+
+        return dict(cfg=cfg, avisos=avisos, alertas_stock=alertas_stock, CLINICA=nombre, CLINICA_SUB=sub, CLINICA_INST=inst, citas_pendientes=citas_pendientes,
                     ESPECIALIDADES=ESPECIALIDADES, ANIO=__import__("datetime").date.today().year,
                     ESTADOS_CITA=ESTADOS_CITA, ESTADOS_TRAT=ESTADOS_TRATAMIENTO, AREAS=AREAS,
                     saludo=utils.saludo)
@@ -90,12 +112,13 @@ def create_app(config_class=Config):
         return render_template("error.html", codigo=404,
                                mensaje="La página que buscas no existe."), 404
 
-    from app.seed import seed_command, sembrar, completar_pacientes
+    from app.seed import seed_command, sembrar, completar_pacientes, completar_modulos
     app.cli.add_command(seed_command)
 
     with app.app_context():
-        db.create_all()
+        db.create_all()  # crea también las tablas nuevas en una base ya existente
         sembrar()
         completar_pacientes()
+        completar_modulos()
 
     return app

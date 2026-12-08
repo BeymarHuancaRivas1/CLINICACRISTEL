@@ -334,3 +334,20 @@ textarea.input{min-height:84px;resize:vertical}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 .card.flex{display:flex}
+
+/* ---- Notificaciones (v3) ---- */
+button.bell{cursor:pointer;padding:0}
+.notif-menu{width:340px;padding:0;border:1px solid var(--line);border-radius:8px;box-shadow:0 14px 40px rgba(16,24,40,.16);overflow:hidden}
+.notif-head{padding:11px 14px;border-bottom:1px solid var(--line-2);font-size:13.5px}
+.notif-head .btn-link{font-size:12px;text-decoration:none}
+.notif-item{display:flex;gap:11px;padding:10px 14px;border-bottom:1px solid var(--line-2);color:var(--text);text-decoration:none}
+.notif-item:hover{background:#FAFBFC}
+.notif-item > i{width:30px;height:30px;border-radius:50%;background:var(--primary-soft);color:var(--primary-d);display:grid;place-items:center;flex:0 0 30px}
+.notif-item b{display:block;font-size:13px;color:var(--navy)}
+.notif-item span{display:block;font-size:12px;color:var(--muted)}
+.notif-item small{font-size:11px;color:var(--muted-2)}
+.notif-all{display:block;text-align:center;padding:9px;font-size:12.5px;font-weight:600}
+.notif-row.unread{background:#F7FAFD}
+/* Bootstrap define .card con flex-direction:column; en estas tarjetas se quiere una fila */
+.card.filters,.card.patient-head,.card.flex{flex-direction:row}
+.card.filters > div{min-width:150px}

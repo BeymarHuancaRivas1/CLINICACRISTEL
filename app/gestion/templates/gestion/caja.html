@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% set nav = 'caja' %}{% set page_title = 'Caja' %}{% set top_sub = 'Pagos de pacientes y recibos' %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Caja y pagos</h1><p>Registra los cobros de los pacientes, emite recibos y controla los saldos pendientes.</p></div>
+  <button class="btn btn-primary btn-lg" onclick="abrirModal('nuevo-pago')"><i class="bi bi-plus-lg"></i> Registrar pago</button>
+</div>
+
+<div class="grid g-4 mb-3">
+  <div class="card stat" style="--c:var(--green);--cb:var(--green-soft)"><div class="ic"><i class="bi bi-cash-coin"></i></div><div class="lbl">Cobrado en el periodo</div><div class="num">{{ stats.total|dinero }}</div><div class="foot">{{ desde|fcorta }} – {{ hasta|fcorta }}</div></div>
+  <div class="card stat"><div class="ic"><i class="bi bi-calendar-day"></i></div><div class="lbl">Cobrado hoy</div><div class="num">{{ stats.hoy|dinero }}</div><div class="foot">{{ hoy|flarga }}</div></div>
+  <div class="card stat" style="--c:var(--sky);--cb:var(--sky-soft)"><div class="ic"><i class="bi bi-receipt"></i></div><div class="lbl">Recibos válidos</div><div class="num">{{ stats.cantidad }}</div><div class="foot">{{ stats.anulados }} anulado(s)</div></div>
+  <div class="card stat" style="--c:var(--amber);--cb:var(--amber-soft)"><div class="ic"><i class="bi bi-wallet2"></i></div><div class="lbl">Por método</div>
+    <div class="small mt-1">{% for k, v in METODOS.items() %}{% if por_metodo[k] %}<div class="flex between"><span class="muted">{{ v }}</span><b>{{ por_metodo[k]|dinero }}</b></div>{% endif %}{% else %}—{% endfor %}{% if not por_metodo %}<span class="muted">Sin cobros</span>{% endif %}</div></div>
+</div>
+
+<form class="card filters mb-3">
+  <div><label class="lbl">Desde</label><input class="input" type="date" name="desde" value="{{ desde.isoformat() }}"></div>
+  <div><label class="lbl">Hasta</label><input class="input" type="date" name="hasta" value="{{ hasta.isoformat() }}"></div>
+  <div><label class="lbl">Método</label><select class="input" name="metodo"><option value="">Todos</option>{% for k, v in METODOS.items() %}<option value="{{ k }}" {{ 'selected' if metodo==k }}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="grow"><label class="lbl">Paciente o N° de recibo</label><input class="input" name="q" value="{{ q }}" placeholder="Buscar…"></div>
+  <div style="align-self:flex-end" class="flex"><button class="btn btn-ghost">Filtrar</button>
+    <a class="btn btn-ghost" href="?{{ request.query_string.decode() }}&exportar=1"><i class="bi bi-filetype-csv"></i> Excel</a></div>
+</form>
+
+<div class="grid g-main">
+  <div class="card">
+    <h2 class="mb-2">Movimientos de caja</h2>
+    {% if pagos %}
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Recibo</th><th>Fecha</th><th>Paciente</th><th>Concepto</th><th>Método</th><th class="right">Monto</th><th></th></tr></thead>
+      <tbody>{% for x in pagos %}<tr style="{{ 'opacity:.55' if x.anulado }}">
+        <td><b>{{ x.numero }}</b></td><td class="small">{{ x.fecha|fcorta }}</td>
+        <td><div class="who"><span class="av">{{ x.paciente.inicial }}</span>{{ x.paciente.nombre_completo }}</div></td>
+        <td class="small muted">{{ x.concepto }}</td><td class="small">{{ x.metodo_nombre }}</td>
+        <td class="right"><b>{{ x.monto|dinero }}</b>{% if x.anulado %}<br><span class="badge b-gray">Anulado</span>{% endif %}</td>
+        <td class="right"><div class="flex" style="justify-content:flex-end">
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('gestion.recibo', pid=x.id) }}" title="Ver recibo"><i class="bi bi-printer"></i></a>
+          {% if not x.anulado and current_user.rol == 'admin' %}
+          <form method="post" action="{{ url_for('gestion.pago_anular', pid=x.id) }}" data-confirm="¿Anular el recibo N° {{ x.numero }}? El monto dejará de contarse.">
+            <input type="hidden" name="motivo" value="Anulado desde caja"><button class="btn btn-danger btn-sm" title="Anular"><i class="bi bi-x-lg"></i></button></form>
+          {% endif %}</div></td>
+      </tr>{% endfor %}</tbody></table></div>
+    {% else %}<div class="empty"><div class="ico"><i class="bi bi-cash-stack"></i></div>No hay pagos en este periodo.</div>{% endif %}
+  </div>
+  <div class="card">
+    <h2>Saldos pendientes</h2><p class="muted small mt-1 mb-2">Pacientes que ya pagaron una parte y aún deben.</p>
+    {% for p, s in deudores %}
+      <div class="flex between" style="padding:9px 0;border-bottom:1px solid var(--line-2)">
+        <div><b>{{ p.nombre_completo }}</b><div class="tiny muted">Pagado {{ s.pagado|dinero }} de {{ s.costo|dinero }}</div>
+          <div class="progress mt-1" style="width:160px"><i style="width:{{ (100 * s.pagado / s.costo)|round|int if s.costo else 0 }}%"></i></div></div>
+        <div class="right"><b style="color:var(--pink)">{{ s.saldo|dinero }}</b><br>
+          <button class="btn btn-soft btn-sm mt-1" onclick="cobrar({{ p.id }})">Cobrar</button></div>
+      </div>
+    {% else %}<div class="empty">No hay saldos pendientes.</div>{% endfor %}
+  </div>
+</div>
+
+<div class="modal fade" id="nuevo-pago" tabindex="-1" data-abrir="{{ 1 if preseleccion else 0 }}"><div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content">
+  <div class="flex between"><h2>Registrar pago</h2><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <p class="muted small">Se generará un recibo numerado.</p>
+  <form method="post" action="{{ url_for('gestion.pago_nuevo') }}" class="form-grid mt-2" style="grid-template-columns:1fr 1fr">
+    <div style="grid-column:span 2"><label class="lbl">Paciente *</label>
+      <select class="input" name="paciente_id" id="pg-paciente" required><option value="">Selecciona…</option>
+        {% for p in pacientes %}<option value="{{ p.id }}" {{ 'selected' if preseleccion==p.id }}>{{ p.apellidos }} {{ p.nombres }}{{ ' · CI ' ~ p.ci if p.ci }}</option>{% endfor %}</select></div>
+    <div style="grid-column:span 2" id="pg-resumen" class="tile small muted">Selecciona un paciente para ver su saldo.</div>
+    <div style="grid-column:span 2"><label class="lbl">Tratamiento (opcional)</label>
+      <select class="input" name="tratamiento_id" id="pg-trat"><option value="">— Pago a cuenta general —</option></select></div>
+    <div><label class="lbl">Monto (Bs) *</label><input class="input" type="number" min="0.5" step="0.01" name="monto" id="pg-monto" required></div>
+    <div><label class="lbl">Fecha</label><input class="input" type="date" name="fecha" value="{{ hoy.isoformat() }}"></div>
+    <div style="grid-column:span 2"><label class="lbl">Método de pago</label>
+      <div class="opts">{% for k, v in METODOS.items() %}<label class="opt"><input type="radio" name="metodo" value="{{ k }}" {{ 'checked' if loop.first }}><span>{{ v }}</span></label>{% endfor %}</div></div>
+    <div style="grid-column:span 2"><label class="lbl">Concepto</label><input class="input" name="concepto" id="pg-concepto" placeholder="Ej. Primera cuota de ortodoncia"></div>
+    <div style="grid-column:span 2" class="flex between mt-1"><button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-primary"><i class="bi bi-check2"></i> Guardar y emitir recibo</button></div>
+  </form>
+</div></div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+const fmt = v => 'Bs ' + Number(v).toLocaleString('es-BO', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const selP = document.getElementById('pg-paciente'), selT = document.getElementById('pg-trat');
+async function cargarPaciente(){
+  selT.innerHTML = '<option value="">— Pago a cuenta general —</option>';
+  const res = document.getElementById('pg-resumen');
+  if(!selP.value){ res.textContent = 'Selecciona un paciente para ver su saldo.'; return; }
+  const r = await fetch('{{ url_for("gestion.caja_paciente_json", pid=0) }}'.replace('/0.json', '/' + selP.value + '.json'));
+  const d = await r.json();
+  res.innerHTML = `Tratamientos: <b>${fmt(d.costo)}</b> · Pagado: <b>${fmt(d.pagado)}</b> · Saldo: <b style="color:var(--pink)">${fmt(d.saldo)}</b>`;
+  d.tratamientos.forEach(t => {
+    const o = new Option(`${t.texto} — saldo ${fmt(t.saldo)}`, t.id); o.dataset.saldo = t.saldo; o.dataset.texto = t.texto; selT.add(o);
+  });
+}
+selP.addEventListener('change', cargarPaciente);
+selT.addEventListener('change', () => {
+  const o = selT.selectedOptions[0];
+  if(o && o.dataset.saldo){ document.getElementById('pg-monto').value = o.dataset.saldo > 0 ? o.dataset.saldo : '';
+    document.getElementById('pg-concepto').value = o.dataset.texto; }
+});
+function cobrar(pid){ selP.value = pid; cargarPaciente(); abrirModal('nuevo-pago'); }
+const m = document.getElementById('nuevo-pago');
+if(m.dataset.abrir === '1'){ cargarPaciente(); abrirModal('nuevo-pago'); }
+</script>
+{% endblock %}

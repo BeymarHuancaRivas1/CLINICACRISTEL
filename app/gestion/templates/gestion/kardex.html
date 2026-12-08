@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% from 'gestion/_movimiento.html' import modal_movimiento with context %}
+{% set nav = 'inventario' %}{% set page_title = i.nombre %}{% set top_title = 'Kardex del insumo' %}
+{% block content %}
+<a class="back" href="{{ url_for('gestion.inventario') }}">‹ Volver al inventario</a>
+<div class="card patient-head">
+  <div class="av xl"><i class="bi bi-box-seam"></i></div>
+  <div class="grow"><h2>{{ i.nombre }}</h2>
+    <div class="muted small mt-1">{{ i.codigo or 'Sin código' }} · {{ i.categoria or 'Sin categoría' }} · {{ i.proveedor.nombre if i.proveedor else 'Sin proveedor' }}{% if not i.activo %} · <b>DADO DE BAJA</b>{% endif %}</div></div>
+  {% if i.activo %}
+  <button class="btn btn-primary btn-lg" onclick="abrirModal('movimiento')"><i class="bi bi-arrow-left-right"></i> {{ 'Movimiento' if current_user.rol == 'admin' else 'Registrar uso' }}</button>
+  {% if current_user.rol == 'admin' %}<a class="btn btn-ghost" href="{{ url_for('gestion.insumo_form', iid=i.id) }}"><i class="bi bi-pencil"></i> Editar</a>
+  <form method="post" action="{{ url_for('gestion.insumo_baja', iid=i.id) }}" data-confirm="¿Dar de baja {{ i.nombre }}?"><button class="btn btn-danger">Dar de baja</button></form>{% endif %}
+  {% endif %}
+</div>
+<div class="grid g-4 mb-3 mt-3">
+  <div class="card stat" style="{{ '--c:var(--pink)' if i.bajo_stock }}"><div class="lbl">Stock actual</div><div class="num">{{ '%g'|format(i.stock) }} <small class="small muted">{{ i.unidad }}</small></div><div class="foot">Mínimo {{ '%g'|format(i.stock_minimo) }}</div></div>
+  <div class="card stat"><div class="lbl">Costo unitario</div><div class="num">{{ i.costo_unitario|dinero }}</div></div>
+  <div class="card stat"><div class="lbl">Valor en stock</div><div class="num">{{ ((i.stock or 0) * (i.costo_unitario or 0))|dinero }}</div></div>
+  <div class="card stat" style="{{ '--c:var(--amber)' if i.por_vencer }}"><div class="lbl">Vencimiento</div><div class="num" style="font-size:19px">{{ i.vencimiento|fcorta }}</div></div>
+</div>
+<div class="card">
+  <h2 class="mb-2">Movimientos</h2>
+  {% if i.movimientos %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Fecha</th><th>Tipo</th><th class="right">Cantidad</th><th class="right">Saldo</th><th>Motivo</th><th>Paciente</th><th>Usuario</th></tr></thead>
+    <tbody>{% for m in i.movimientos %}<tr>
+      <td class="small">{{ m.fecha.strftime('%d/%m/%Y %H:%M') }}</td><td><span class="badge b-{{ m.tipo_label[1] }}">{{ m.tipo_label[0] }}</span></td>
+      <td class="right"><b>{{ '%+g'|format(m.cantidad if m.tipo != 'salida' else -m.cantidad) }}</b></td><td class="right">{{ '%g'|format(m.stock_resultante or 0) }}</td>
+      <td class="small">{{ m.motivo or '—' }}</td><td class="small">{{ m.paciente.nombre_completo if m.paciente else '—' }}</td><td class="small muted">{{ m.usuario.nombre if m.usuario else '—' }}</td>
+    </tr>{% endfor %}</tbody></table></div>
+  {% else %}<div class="empty">Sin movimientos registrados.</div>{% endif %}
+</div>
+{{ modal_movimiento([], pacientes, fijo=i) }}
+{% endblock %}

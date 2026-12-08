@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% from 'gestion/_movimiento.html' import modal_movimiento with context %}
+{% set nav = 'inventario' %}{% set page_title = 'Inventario' %}{% set top_sub = 'Materiales e insumos odontológicos' %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Inventario</h1><p>Control de stock, vencimientos y consumo de materiales.</p></div>
+  <div class="flex">
+    <button class="btn btn-ghost btn-lg" onclick="abrirModal('movimiento')"><i class="bi bi-arrow-left-right"></i> {{ 'Movimiento' if current_user.rol == 'admin' else 'Registrar uso' }}</button>
+    {% if current_user.rol == 'admin' %}<a class="btn btn-primary btn-lg" href="{{ url_for('gestion.insumo_form') }}"><i class="bi bi-plus-lg"></i> Nuevo insumo</a>{% endif %}
+  </div>
+</div>
+<div class="grid g-4 mb-3">
+  <a class="card stat" style="text-decoration:none;color:inherit" href="?"><div class="ic"><i class="bi bi-box-seam"></i></div><div class="lbl">Insumos activos</div><div class="num">{{ stats.total }}</div></a>
+  <a class="card stat" style="text-decoration:none;color:inherit;--c:var(--pink);--cb:var(--pink-soft);{{ 'border-color:var(--pink)' if filtro=='bajo' }}" href="?filtro=bajo"><div class="ic"><i class="bi bi-exclamation-triangle"></i></div><div class="lbl">Stock bajo</div><div class="num">{{ stats.bajo }}</div><div class="foot">En o bajo el mínimo</div></a>
+  <a class="card stat" style="text-decoration:none;color:inherit;--c:var(--amber);--cb:var(--amber-soft)" href="?filtro=vencer"><div class="ic"><i class="bi bi-hourglass-split"></i></div><div class="lbl">Por vencer</div><div class="num">{{ stats.vencer }}</div><div class="foot">En 60 días o vencidos</div></a>
+  <div class="card stat" style="--c:var(--green);--cb:var(--green-soft)"><div class="ic"><i class="bi bi-currency-dollar"></i></div><div class="lbl">Valor del inventario</div><div class="num">{{ stats.valor|dinero }}</div></div>
+</div>
+<form class="card filters mb-3">
+  <input type="hidden" name="filtro" value="{{ filtro }}">
+  <input class="input grow" style="max-width:300px" name="q" value="{{ q }}" placeholder="Buscar insumo o código">
+  <select class="input" name="categoria" style="max-width:240px"><option value="">Todas las categorías</option>{% for c in CATEGORIAS %}<option {{ 'selected' if cat==c }}>{{ c }}</option>{% endfor %}</select>
+  <button class="btn btn-ghost">Filtrar</button>
+  <a class="btn btn-ghost" href="?{{ request.query_string.decode() }}&exportar=1"><i class="bi bi-filetype-csv"></i> Excel</a>
+</form>
+<div class="grid g-main">
+  <div class="card">
+    {% if items %}
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Insumo</th><th>Categoría</th><th>Stock</th><th>Vence</th><th class="right">Costo unit.</th><th></th></tr></thead>
+      <tbody>{% for i in items %}<tr>
+        <td><a href="{{ url_for('gestion.kardex', iid=i.id) }}" style="color:inherit"><b>{{ i.nombre }}</b></a><div class="tiny muted">{{ i.codigo or '' }}{{ ' · ' ~ i.proveedor.nombre if i.proveedor }}</div></td>
+        <td class="small">{{ i.categoria or '—' }}</td>
+        <td><b style="{{ 'color:var(--pink)' if i.bajo_stock }}">{{ '%g'|format(i.stock) }}</b> <span class="small muted">{{ i.unidad }}</span>
+          {% if i.bajo_stock %}<br><span class="badge b-rose">Mín. {{ '%g'|format(i.stock_minimo) }}</span>{% endif %}</td>
+        <td class="small">{% if i.vencimiento %}<span class="{{ 'badge b-amber' if i.por_vencer }}">{{ i.vencimiento|fcorta }}</span>{% else %}—{% endif %}</td>
+        <td class="right small">{{ i.costo_unitario|dinero }}</td>
+        <td class="right"><a class="btn btn-ghost btn-sm" href="{{ url_for('gestion.kardex', iid=i.id) }}">Kardex</a></td>
+      </tr>{% endfor %}</tbody></table></div>
+    {% else %}<div class="empty"><div class="ico"><i class="bi bi-box"></i></div>No hay insumos con este filtro.</div>{% endif %}
+  </div>
+  <div class="card" style="align-self:start">
+    <h2 class="mb-2">Últimos movimientos</h2>
+    {% for m in movs %}
+      <div style="padding:9px 0;border-bottom:1px solid var(--line-2)">
+        <div class="flex between"><b class="small">{{ m.insumo.nombre }}</b><span class="badge b-{{ m.tipo_label[1] }}">{{ m.tipo_label[0] }}</span></div>
+        <div class="tiny muted">{{ '%+g'|format(m.cantidad if m.tipo != 'salida' else -m.cantidad) }} {{ m.insumo.unidad }} · {{ m.fecha|hace }}{{ ' · ' ~ m.usuario.nombre if m.usuario }}</div>
+        {% if m.motivo %}<div class="tiny">{{ m.motivo }}</div>{% endif %}
+      </div>
+    {% else %}<div class="empty">Sin movimientos.</div>{% endfor %}
+  </div>
+</div>
+{{ modal_movimiento(items, pacientes) }}
+{% endblock %}

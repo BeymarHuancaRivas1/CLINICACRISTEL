@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% set nav = 'pacientes' %}{% set page_title = 'Consentimiento informado' %}{% set top_title = 'Consentimiento · ' ~ p.nombre_completo %}
+{% block content %}
+<a class="back" href="{{ url_for('doctor.expediente', pid=p.id, tab='consentimientos') }}">‹ Volver al expediente</a>
+<form method="post" class="card" style="max-width:900px">
+  <h2>Nuevo consentimiento informado</h2>
+  <p class="muted small">Elige una plantilla para completar el texto y ajústalo según el caso.</p>
+  <div class="opts mt-2 mb-2">{% for k in PLANTILLAS %}<button type="button" class="btn btn-soft btn-sm" onclick="plantilla('{{ k }}')">{{ k }}</button>{% endfor %}</div>
+  <div class="form-grid mt-2" style="grid-template-columns:2fr 1fr">
+    <div><label class="lbl">Procedimiento *</label><input class="input" name="procedimiento" id="c-proc" required></div>
+    <div><label class="lbl">Fecha</label><input class="input" type="date" name="fecha" value="{{ hoy.isoformat() }}"></div>
+    <div style="grid-column:span 2"><label class="lbl">Tratamiento del plan (opcional)</label><select class="input" name="tratamiento_id"><option value="">—</option>
+      {% for t in tratamientos %}<option value="{{ t.id }}">{{ t.descripcion }}{{ ' · pieza ' ~ t.pieza if t.pieza and t.pieza != '—' }}</option>{% endfor %}</select></div>
+    <div style="grid-column:span 2"><label class="lbl">Descripción del procedimiento</label><textarea class="input" name="descripcion" id="c-desc"></textarea></div>
+    <div style="grid-column:span 2"><label class="lbl">Riesgos y posibles complicaciones</label><textarea class="input" name="riesgos" id="c-riesgos" style="min-height:90px"></textarea></div>
+    <div style="grid-column:span 2"><label class="lbl">Alternativas de tratamiento</label><textarea class="input" name="alternativas" id="c-alt" style="min-height:60px"></textarea></div>
+  </div>
+  <h3 class="mt-3 mb-2">Responsable {% if p.edad is not none and p.edad < 18 %}<span class="badge b-amber">Paciente menor de edad</span>{% else %}<span class="small muted">(solo si el paciente no firma por sí mismo)</span>{% endif %}</h3>
+  <div class="form-grid" style="grid-template-columns:2fr 1fr 1fr">
+    <div><label class="lbl">Nombre del padre, madre o tutor</label><input class="input" name="responsable"></div>
+    <div><label class="lbl">C.I.</label><input class="input" name="responsable_ci"></div>
+    <div><label class="lbl">Parentesco</label><input class="input" name="parentesco" list="parentescos"><datalist id="parentescos"><option>Madre</option><option>Padre</option><option>Tutor(a)</option><option>Hijo(a)</option><option>Cónyuge</option></datalist></div>
+  </div>
+  <label class="lbl mt-3">Decisión del paciente</label>
+  <div class="opts"><label class="opt"><input type="radio" name="aceptado" value="1" checked><span>Acepta el procedimiento</span></label><label class="opt"><input type="radio" name="aceptado" value="0"><span>Rechaza el procedimiento</span></label></div>
+  <div class="flex between mt-3"><a class="btn btn-ghost" href="{{ url_for('doctor.expediente', pid=p.id, tab='consentimientos') }}">Cancelar</a>
+    <button class="btn btn-primary btn-lg"><i class="bi bi-file-earmark-check"></i> Generar documento</button></div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+const PLANTILLAS = {{ PLANTILLAS|tojson }};
+function plantilla(k){
+  const [d, r, a] = PLANTILLAS[k];
+  document.getElementById('c-proc').value = k; document.getElementById('c-desc').value = d;
+  document.getElementById('c-riesgos').value = r; document.getElementById('c-alt').value = a;
+}
+</script>
+{% endblock %}

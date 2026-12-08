@@ -4,9 +4,9 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash,
 from flask_login import current_user
 
 from app.extensions import db
-from app.models import Cita, HistoriaClinica, FichaAdmision, Usuario, Paciente
+from app.models import Cita, HistoriaClinica, FichaAdmision, Usuario, Paciente, Pago, Receta, DiaNoLaborable
 from app.clinico.esquemas import HISTORIA, FICHA
-from app.utils import rol_requerido, registrar, parse_fecha, HORARIOS
+from app.utils import rol_requerido, registrar, parse_fecha, notificar_rol, HORARIOS
 
 bp = Blueprint("paciente", __name__, template_folder="templates")
 
@@ -19,7 +19,7 @@ def proteger():
 
 def yo():
     p = current_user.paciente
-    if not p:  # cuenta sin expediente (caso raro): se crea uno básico
+    if not p: 
         partes = current_user.nombre.split(" ", 1)
         p = Paciente(usuario=current_user, nombres=partes[0], apellidos=partes[1] if len(partes) > 1 else "")
         db.session.add(p)
@@ -28,6 +28,8 @@ def yo():
 
 
 def _libres(fecha):
+    if DiaNoLaborable.es_cerrado(fecha):
+        return []
     ocupadas = {c.hora for c in Cita.query.filter_by(fecha=fecha).filter(Cita.estado != "cancelada")}
     ahora = datetime.now()
     return [h for h in HORARIOS if h not in ocupadas and
@@ -73,6 +75,8 @@ def solicitar():
         flash("Selecciona una fecha y un horario disponible.", "error")
     elif fecha.weekday() == 6:
         flash("La clínica no atiende los domingos.", "error")
+    elif DiaNoLaborable.es_cerrado(fecha):
+        flash(f"La clínica no atiende ese día ({DiaNoLaborable.es_cerrado(fecha).motivo}).", "error")
     elif hora not in _libres(fecha):
         flash("Ese horario ya no está disponible. Elige otro.", "error")
     elif sum(1 for c in p.citas if c.estado == "pendiente") >= 3:
@@ -82,6 +86,8 @@ def solicitar():
                             motivo=f.get("motivo"), notas=f.get("notas"), estado="pendiente",
                             solicitada_por_paciente=True))
         registrar(f"{p.nombre_completo} solicitó una cita para el {fecha.strftime('%d/%m')} {hora}", "agenda")
+        notificar_rol("doctor", "Nueva solicitud de cita", f"{p.nombre_completo} · {fecha.strftime('%d/%m')} {hora}",
+                      url_for("doctor.solicitudes"), "bi-calendar-plus")
         db.session.commit()
         flash("Solicitud enviada. Recibirás la confirmación de la clínica.", "success")
     return redirect(url_for("paciente.citas"))
@@ -97,6 +103,8 @@ def cancelar(cid):
     else:
         c.estado = "cancelada"
         registrar(f"{c.paciente.nombre_completo} canceló su cita del {c.fecha.strftime('%d/%m')} {c.hora}", "agenda")
+        notificar_rol("doctor", "Cita cancelada por el paciente", f"{c.paciente.nombre_completo} · {c.fecha.strftime('%d/%m')} {c.hora}",
+                      url_for("doctor.agenda", semana=c.fecha.isoformat()), "bi-calendar-x")
         db.session.commit()
         flash("Cita cancelada.", "info")
     return redirect(url_for("paciente.citas"))
@@ -169,3 +177,33 @@ def reporte():
 def reporte_csv():
     from app.clinico.reportes import csv_paciente
     return csv_paciente(yo(), clinico=True)
+
+
+@bp.route("/pagos")
+def pagos():
+    from app.gestion.routes import saldo_paciente, pagado_tratamiento
+    p = yo()
+    return render_template("paciente/pagos.html", p=p, s=saldo_paciente(p), pagado_tratamiento=pagado_tratamiento)
+
+
+@bp.route("/pagos/<int:pid>/recibo")
+def recibo(pid):
+    from app.gestion.routes import saldo_paciente
+    pago = db.session.get(Pago, pid) or abort(404)
+    if pago.paciente_id != yo().id:
+        abort(403)
+    return render_template("gestion/recibo.html", pago=pago, s=saldo_paciente(pago.paciente),
+                           volver=url_for("paciente.pagos"))
+
+
+@bp.route("/recetas")
+def recetas():
+    return render_template("paciente/recetas.html", p=yo())
+
+
+@bp.route("/recetas/<int:rid>")
+def receta(rid):
+    r = db.session.get(Receta, rid) or abort(404)
+    if r.paciente_id != yo().id:
+        abort(403)
+    return render_template("gestion/receta_ver.html", r=r, p=r.paciente, volver=url_for("paciente.recetas"))

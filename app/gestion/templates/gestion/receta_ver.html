@@ -1,0 +1,35 @@
+{% extends 'gestion/_doc_base.html' %}
+{% from 'partials/membrete.html' import membrete, firmas with context %}
+{% set nav = 'recetas' %}{% set page_title = 'Receta N° ' ~ r.numero %}{% set top_title = 'Receta médica' %}
+{% block content %}
+<div class="print-sheet">
+<div class="no-print doc-toolbar">
+  <a class="back m-0" href="{{ volver }}"><i class="bi bi-arrow-left"></i> Volver</a>
+  <div class="flex">
+    <button class="btn btn-ghost btn-sm" onclick="window.print()"><i class="bi bi-printer"></i> Imprimir</button>
+    <button class="btn btn-primary btn-sm" onclick="descargarPDF('#documento', 'receta_{{ r.numero }}_{{ p.apellidos|replace(' ','_') }}.pdf', this)"><i class="bi bi-download"></i> Descargar PDF</button>
+    {% if current_user.rol == 'doctor' %}<form method="post" action="{{ url_for('gestion.receta_eliminar', rid=r.id) }}" data-confirm="¿Eliminar la receta N° {{ r.numero }}?"><button class="btn btn-danger btn-sm"><i class="bi bi-trash"></i></button></form>{% endif %}
+  </div>
+</div>
+<div id="documento" class="doc">
+{{ membrete('Receta', None, r.numero, r.fecha|fcorta) }}
+<div class="card">
+  <div class="kv">
+    <div class="tile" style="grid-column:span 2"><div class="k">Paciente</div><div class="v">{{ p.nombre_completo }}</div></div>
+    <div class="tile"><div class="k">Edad</div><div class="v">{{ (p.edad ~ ' años') if p.edad is not none else '—' }}</div></div>
+    <div class="tile"><div class="k">C.I.</div><div class="v">{{ p.ci or '—' }}</div></div>
+    <div class="tile" style="grid-column:span 4"><div class="k">Diagnóstico</div><div class="v">{{ r.diagnostico or '—' }}</div></div>
+  </div>
+</div>
+<section class="card">
+  <div class="section-title"><h3>Rp.</h3></div>
+  <table class="table"><thead><tr><th>#</th><th>Medicamento</th><th>Dosis</th><th>Frecuencia</th><th>Duración</th><th>Vía</th><th>Cant.</th></tr></thead><tbody>
+  {% for it in r.items %}<tr><td>{{ loop.index }}</td><td><b>{{ it.medicamento }}</b></td><td>{{ it.dosis or '—' }}</td><td>{{ it.frecuencia or '—' }}</td><td>{{ it.duracion or '—' }}</td><td>{{ it.via or '—' }}</td><td>{{ it.cantidad or '—' }}</td></tr>{% endfor %}
+  </tbody></table>
+</section>
+{% if r.indicaciones %}<section class="card"><div class="section-title"><h3>Indicaciones</h3></div><p style="white-space:pre-line;font-size:12.5px;margin:0">{{ r.indicaciones }}</p></section>{% endif %}
+<div class="doc-sign" style="grid-template-columns:1fr;max-width:320px;margin-left:auto"><div><span class="line"></span>Firma y sello del odontólogo(a)<small>{{ r.doctor.nombre if r.doctor else '' }}</small></div></div>
+<div class="doc-foot"><span>{{ CLINICA }} {{ CLINICA_SUB }} · Válida por 30 días</span><span>Receta N° {{ r.numero }}</span></div>
+</div>
+</div>
+{% endblock %}

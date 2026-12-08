@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% from 'partials/comunes.html' import paginacion %}
+{% set nav = 'recetas' %}{% set page_title = 'Recetas' %}{% set top_sub = 'Prescripciones emitidas' %}
+{% block content %}
+<div class="page-head"><div><h1>Recetas</h1><p>Todas las recetas emitidas. Para una nueva receta, abre el expediente del paciente.</p></div>
+  <a class="btn btn-ghost" href="{{ url_for('gestion.medicamentos') }}"><i class="bi bi-capsule"></i> Vademécum</a></div>
+<form class="card filters mb-3"><input class="input grow" style="max-width:360px" name="q" value="{{ q }}" placeholder="Paciente, CI o N° de receta"><button class="btn btn-ghost">Buscar</button></form>
+<div class="card">
+  {% if page.items %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>N°</th><th>Fecha</th><th>Paciente</th><th>Diagnóstico</th><th>Medicamentos</th><th></th></tr></thead>
+    <tbody>{% for r in page.items %}<tr>
+      <td><b>{{ r.numero }}</b></td><td class="small">{{ r.fecha|fcorta }}</td>
+      <td><a class="who" style="color:inherit" href="{{ url_for('doctor.expediente', pid=r.paciente_id, tab='recetas') }}"><span class="av">{{ r.paciente.inicial }}</span>{{ r.paciente.nombre_completo }}</a></td>
+      <td class="small muted">{{ (r.diagnostico or '—')[:60] }}</td>
+      <td class="small">{{ r.items|map(attribute='medicamento')|join(', ') }}</td>
+      <td class="right"><a class="btn btn-ghost btn-sm" href="{{ url_for('gestion.receta_ver', rid=r.id) }}"><i class="bi bi-printer"></i> Ver</a></td>
+    </tr>{% endfor %}</tbody></table></div>
+  {{ paginacion(page, 'gestion.recetas') }}
+  {% else %}<div class="empty"><div class="ico"><i class="bi bi-capsule"></i></div>No hay recetas.</div>{% endif %}
+</div>
+{% endblock %}

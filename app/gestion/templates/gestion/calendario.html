@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% set nav = 'calendario' %}{% set page_title = 'Días no laborables' %}{% set top_sub = 'Feriados, vacaciones y cierres' %}
+{% block content %}
+<div class="page-head"><div><h1>Días no laborables</h1><p>En estas fechas no se pueden agendar ni solicitar citas. Los domingos ya están cerrados.</p></div></div>
+<div class="grid g-main">
+  <div class="card">
+    <h2 class="mb-2">Próximos cierres</h2>
+    {% if futuros %}
+    <table class="table"><thead><tr><th>Fecha</th><th>Motivo</th><th>Citas afectadas</th><th></th></tr></thead><tbody>
+    {% for d in futuros %}<tr><td><b>{{ d.fecha|flarga }}</b></td><td>{{ d.motivo }}</td>
+      <td>{% if choques[d.id] %}<a class="badge b-rose" href="{{ url_for('admin.citas', desde=d.fecha.isoformat(), hasta=d.fecha.isoformat()) }}">{{ choques[d.id] }} cita(s) por reprogramar</a>{% else %}<span class="muted small">Ninguna</span>{% endif %}</td>
+      <td class="right"><form method="post" action="{{ url_for('gestion.calendario_eliminar', did=d.id) }}" data-confirm="¿Habilitar nuevamente este día?"><button class="btn btn-ghost btn-sm">Habilitar</button></form></td></tr>{% endfor %}
+    </tbody></table>
+    {% else %}<div class="empty"><div class="ico"><i class="bi bi-calendar-check"></i></div>No hay cierres programados.</div>{% endif %}
+    {% if pasados %}<h3 class="mt-3 mb-2 muted">Anteriores</h3>
+      <div class="small muted">{% for d in pasados|reverse %}{{ d.fecha|fcorta }} ({{ d.motivo }}){{ ', ' if not loop.last }}{% endfor %}</div>{% endif %}
+  </div>
+  <form class="card" method="post" style="align-self:start">
+    <h2>Bloquear fechas</h2><p class="muted small mt-1">Para un solo día deja “Hasta” vacío.</p>
+    <div class="grid g-2 mt-2" style="gap:10px">
+      <div><label class="lbl">Desde *</label><input class="input" type="date" name="desde" required min="{{ hoy.isoformat() }}"></div>
+      <div><label class="lbl">Hasta</label><input class="input" type="date" name="hasta" min="{{ hoy.isoformat() }}"></div>
+    </div>
+    <label class="lbl mt-2">Motivo</label><input class="input" name="motivo" list="motivos" placeholder="Feriado, vacaciones…">
+    <datalist id="motivos"><option>Feriado nacional</option><option>Año Nuevo Aymara</option><option>Carnaval</option><option>Vacaciones del odontólogo(a)</option><option>Capacitación</option><option>Mantenimiento de equipos</option></datalist>
+    <button class="btn btn-primary btn-block mt-3">Bloquear</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% set nav = 'recetas' %}{% set page_title = 'Mis recetas' %}{% set top_sub = 'Portal del paciente' %}
+{% block content %}
+<div class="page-head"><div><h1>Mis recetas</h1><p>Medicamentos indicados por tu odontólogo(a). Puedes descargarlas en PDF.</p></div></div>
+{% for r in p.recetas %}
+<div class="card mb-3">
+  <div class="card-head"><div><h2>Receta N° {{ r.numero }}</h2><p>{{ r.fecha|flarga }}{{ ' · ' ~ r.diagnostico if r.diagnostico }}</p></div>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('paciente.receta', rid=r.id) }}"><i class="bi bi-download"></i> Ver / descargar</a></div>
+  {% for it in r.items %}<div class="tile mb-2"><b>{{ it.medicamento }}</b><div class="small muted">{{ it.dosis or '' }} {{ it.frecuencia or '' }}{{ ' durante ' ~ it.duracion if it.duracion }} · vía {{ (it.via or 'oral')|lower }}</div></div>{% endfor %}
+  {% if r.indicaciones %}<p class="small mt-2 mb-0"><b>Indicaciones:</b> {{ r.indicaciones }}</p>{% endif %}
+</div>
+{% else %}<div class="card"><div class="empty"><div class="ico"><i class="bi bi-capsule"></i></div>No tienes recetas emitidas.</div></div>{% endfor %}
+{% endblock %}

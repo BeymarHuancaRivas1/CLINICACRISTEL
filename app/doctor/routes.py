@@ -7,9 +7,19 @@ from sqlalchemy import or_, func
 
 from app.extensions import db
 from app.models import (Paciente, Cita, HistoriaClinica, FichaAdmision, Odontograma, Evolucion,
-                        Tratamiento, Actividad, ESTADOS_CITA, ESTADOS_TRATAMIENTO)
+                        Tratamiento, Actividad, DiaNoLaborable, Servicio, ESTADOS_CITA, ESTADOS_TRATAMIENTO)
 from app.clinico.esquemas import HISTORIA, FICHA, leer_formulario, completitud
-from app.utils import rol_requerido, registrar, parse_fecha, HORARIOS, DIAS_CORTO
+from app.utils import rol_requerido, registrar, parse_fecha, notificar_paciente, HORARIOS, DIAS_CORTO
+
+
+def avisar_cita(c):
+   
+    textos = {"confirmada": "Tu cita fue confirmada", "cancelada": "Tu cita fue cancelada",
+              "espera": "Tu cita está en espera", "pendiente": "Tu cita está por confirmar",
+              "atendida": "Gracias por tu visita"}
+    notificar_paciente(c.paciente, textos.get(c.estado, "Cita actualizada"),
+                       f"{c.fecha.strftime('%d/%m/%Y')} a las {c.hora} · {c.area or ''}", "paciente.citas",
+                       "bi-calendar-check")
 
 bp = Blueprint("doctor", __name__, template_folder="templates")
 
@@ -44,7 +54,7 @@ def _siguiente_numero(modelo, inicio):
     return str(inicio + ultimo + 1)
 
 
-# ------------------------------------------------------------------ Inicio
+
 @bp.route("/")
 def inicio():
     hoy = date.today()
@@ -68,7 +78,6 @@ def inicio():
                            ayer=ayer, actividad=actividad, proximas=proximas, hoy=hoy)
 
 
-# ------------------------------------------------------------------ Agenda
 @bp.route("/agenda")
 def agenda():
     hoy = date.today()
@@ -98,8 +107,11 @@ def cita_nueva():
     f = request.form
     p = _paciente(f.get("paciente_id", type=int))
     fecha = parse_fecha(f.get("fecha"))
+    cerrado = DiaNoLaborable.es_cerrado(fecha) if fecha else None
     if not fecha or not f.get("hora"):
         flash("Indica fecha y hora de la cita.", "error")
+    elif cerrado:
+        flash(f"La clínica no atiende el {fecha.strftime('%d/%m')}: {cerrado.motivo}.", "error")
     elif _conflicto(fecha, f["hora"]):
         flash(f"Ya existe una cita el {fecha.strftime('%d/%m')} a las {f['hora']}.", "error")
     else:
@@ -107,6 +119,7 @@ def cita_nueva():
                  duracion=f.get("duracion", 30, type=int), estado=f.get("estado", "confirmada"), notas=f.get("notas"))
         db.session.add(c)
         registrar(f"Nueva cita para {p.nombre_completo} el {fecha.strftime('%d/%m')} {c.hora}", "agenda")
+        avisar_cita(c)
         db.session.commit()
         flash("Cita registrada.", "success")
         return redirect(url_for("doctor.agenda", semana=fecha.isoformat()))
@@ -117,6 +130,7 @@ def cita_nueva():
 def cita_actualizar(cid):
     c = db.session.get(Cita, cid) or abort(404)
     f = request.form
+    antes = (c.estado, c.fecha, c.hora)
     if "solo_estado" in f:
         c.estado = f.get("estado", c.estado)
     else:
@@ -125,6 +139,9 @@ def cita_actualizar(cid):
         if (fecha, hora) != (c.fecha, c.hora) and _conflicto(fecha, hora, excluir=c.id):
             flash("Ese horario ya está ocupado.", "error")
             return redirect(request.referrer or url_for("doctor.agenda"))
+        if fecha != c.fecha and DiaNoLaborable.es_cerrado(fecha):
+            flash("Ese día la clínica no atiende (día no laborable).", "error")
+            return redirect(request.referrer or url_for("doctor.agenda"))
         c.fecha, c.hora = fecha, hora
         c.estado = f.get("estado", c.estado)
         c.motivo = f.get("motivo", c.motivo)
@@ -132,6 +149,8 @@ def cita_actualizar(cid):
         c.notas = f.get("notas", c.notas)
         c.duracion = f.get("duracion", c.duracion, type=int)
     registrar(f"Cita de {c.paciente.nombre_completo} → {ESTADOS_CITA[c.estado][0]}", "agenda")
+    if (c.estado, c.fecha, c.hora) != antes and c.estado != "atendida":
+        avisar_cita(c)
     db.session.commit()
     flash("Cita actualizada.", "success")
     return redirect(request.referrer or url_for("doctor.agenda"))
@@ -143,7 +162,7 @@ def solicitudes():
     return render_template("doctor/solicitudes.html", citas=pendientes)
 
 
-# ------------------------------------------------------------------ Pacientes
+
 @bp.route("/pacientes")
 def pacientes():
     q = request.args.get("q", "").strip()
@@ -211,7 +230,7 @@ def paciente_editar(pid):
     return render_template("doctor/paciente_form.html", p=p, f={})
 
 
-# ------------------------------------------------------------------ Expediente
+
 @bp.route("/pacientes/<int:pid>")
 def expediente(pid):
     p = _paciente(pid)
@@ -219,11 +238,15 @@ def expediente(pid):
     odo = p.odontograma
     ultima = p.historias[0] if p.historias else None
     ultima_ficha = p.fichas[0] if p.fichas else None
+    from app.gestion.routes import saldo_paciente, pagado_tratamiento
+    from app.models import METODOS_PAGO
+    servicios = Servicio.query.filter_by(activo=True).order_by(Servicio.area, Servicio.nombre).all()
     return render_template("doctor/expediente.html", p=p, tab=tab, odo=odo, ultima=ultima,
-                           ultima_ficha=ultima_ficha, HISTORIA=HISTORIA, completitud=completitud, hoy=date.today())
+                           ultima_ficha=ultima_ficha, HISTORIA=HISTORIA, completitud=completitud, hoy=date.today(),
+                           saldo=saldo_paciente(p), pagado_tratamiento=pagado_tratamiento, servicios=servicios,
+                           METODOS=METODOS_PAGO)
 
 
-# ------------------------------------------------------------------ Historia clínica (Capítulo I)
 @bp.route("/historias")
 def historias():
     q = request.args.get("q", "").strip()
@@ -289,7 +312,6 @@ def historia_ver(hid):
                            pct=completitud(HISTORIA, h.datos), editable=True)
 
 
-# ------------------------------------------------------------------ Ficha de admisión
 @bp.route("/pacientes/<int:pid>/ficha/nueva", methods=["GET", "POST"])
 def ficha_nueva(pid):
     return _ficha_form(_paciente(pid), None)
@@ -330,7 +352,6 @@ def ficha_ver(fid):
     return render_template("clinico/ficha_ver.html", fi=fi, p=fi.paciente, FICHA=FICHA, editable=True)
 
 
-# ------------------------------------------------------------------ Odontograma
 @bp.route("/odontograma")
 def odontogramas():
     q = request.args.get("q", "").strip()
@@ -356,8 +377,6 @@ def odontograma(pid):
     db.session.commit()
     return render_template("doctor/odontograma.html", p=p, odo=odo)
 
-
-# ------------------------------------------------------------------ Evoluciones y tratamientos
 @bp.route("/pacientes/<int:pid>/evoluciones", methods=["POST"])
 def evolucion_nueva(pid):
     p = _paciente(pid)
@@ -415,7 +434,7 @@ def tratamiento_estado(tid):
     return redirect(request.referrer or url_for("doctor.tratamientos"))
 
 
-# ------------------------------------------------------------------ Reportes por paciente
+
 @bp.route("/reportes")
 def reportes():
     from app.clinico.reportes import resumen

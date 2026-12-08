@@ -1,0 +1,39 @@
+{% extends 'gestion/_doc_base.html' %}
+{% from 'partials/membrete.html' import membrete, firmas with context %}
+{% set nav = 'pacientes' %}{% set page_title = 'Consentimiento N° ' ~ c.numero %}{% set top_title = 'Consentimiento informado' %}
+{% block content %}
+<div class="print-sheet">
+<div class="no-print doc-toolbar">
+  <a class="back m-0" href="{{ url_for('doctor.expediente', pid=p.id, tab='consentimientos') }}"><i class="bi bi-arrow-left"></i> Volver</a>
+  <div class="flex">
+    <form method="post" action="{{ url_for('gestion.consentimiento_firmado', cid=c.id) }}"><button class="btn btn-sm {{ 'btn-soft' if c.firmado else 'btn-ghost' }}"><i class="bi bi-pen"></i> {{ 'Firmado ✓' if c.firmado else 'Marcar como firmado' }}</button></form>
+    <button class="btn btn-ghost btn-sm" onclick="window.print()"><i class="bi bi-printer"></i> Imprimir</button>
+    <button class="btn btn-primary btn-sm" onclick="descargarPDF('#documento', 'consentimiento_{{ c.numero }}_{{ p.apellidos|replace(' ','_') }}.pdf', this)"><i class="bi bi-download"></i> Descargar PDF</button>
+  </div>
+</div>
+<div id="documento" class="doc">
+{{ membrete('Consentimiento informado', c.procedimiento, c.numero, c.fecha|fcorta) }}
+<div class="card">
+  <div class="kv">
+    <div class="tile" style="grid-column:span 2"><div class="k">Paciente</div><div class="v">{{ p.nombre_completo }}</div></div>
+    <div class="tile"><div class="k">C.I.</div><div class="v">{{ p.ci or '—' }}</div></div>
+    <div class="tile"><div class="k">Edad</div><div class="v">{{ (p.edad ~ ' años') if p.edad is not none else '—' }}</div></div>
+    {% if c.tratamiento %}<div class="tile" style="grid-column:span 4"><div class="k">Tratamiento</div><div class="v">{{ c.tratamiento.descripcion }}{{ ' · pieza ' ~ c.tratamiento.pieza if c.tratamiento.pieza and c.tratamiento.pieza != '—' }}</div></div>{% endif %}
+  </div>
+</div>
+<section class="card" style="font-size:12.5px;line-height:1.55">
+  <p>Yo, <b>{{ c.responsable or p.nombre_completo }}</b>, con C.I. <b>{{ c.responsable_ci or p.ci or '..................' }}</b>{% if c.responsable %}, en calidad de <b>{{ (c.parentesco or 'responsable')|lower }}</b> del paciente <b>{{ p.nombre_completo }}</b>{% endif %},
+  declaro que el odontólogo(a) tratante me ha explicado de forma clara y comprensible el procedimiento de <b>{{ c.procedimiento }}</b>, sus beneficios, riesgos y alternativas, y que he podido hacer las preguntas que consideré necesarias.</p>
+  <div class="section-title"><h3>Descripción del procedimiento</h3></div><p style="white-space:pre-line">{{ c.descripcion or '—' }}</p>
+  <div class="section-title"><h3>Riesgos y posibles complicaciones</h3></div><p style="white-space:pre-line">{{ c.riesgos or '—' }}</p>
+  <div class="section-title"><h3>Alternativas</h3></div><p style="white-space:pre-line">{{ c.alternativas or '—' }}</p>
+  <div class="section-title"><h3>Declaración</h3></div>
+  <p>Comprendo que en el curso del procedimiento pueden presentarse situaciones imprevistas que requieran cambios en el tratamiento. Me comprometo a seguir las indicaciones postoperatorias.
+  En consecuencia, <b>{{ 'ACEPTO' if c.aceptado else 'NO ACEPTO' }}</b> que se realice el procedimiento descrito. Puedo revocar este consentimiento en cualquier momento antes de su realización.</p>
+</section>
+{{ firmas(('Firma del ' ~ (c.parentesco or 'responsable')|lower) if c.responsable else 'Firma del paciente', 'Firma y sello del odontólogo(a)',
+          nota_izq='C.I. ' ~ (c.responsable_ci or p.ci or '...................'), nota_der=None) }}
+<div class="doc-foot"><span>{{ CLINICA }} {{ CLINICA_SUB }} · Documento confidencial</span><span>Consentimiento N° {{ c.numero }}</span></div>
+</div>
+</div>
+{% endblock %}

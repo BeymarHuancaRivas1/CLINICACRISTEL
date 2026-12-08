@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% set nav = 'servicios' %}{% set page_title = 'Servicios y aranceles' %}{% set top_sub = 'Catálogo de precios' %}
+{% set es_admin = current_user.rol == 'admin' %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Servicios y aranceles</h1><p>Lista de precios de la clínica. {{ 'Se usa como referencia al planificar tratamientos.' if not es_admin else 'El odontólogo(a) la usa al añadir tratamientos al plan.' }}</p></div>
+  <a class="btn btn-ghost" href="?area={{ area }}&exportar=1"><i class="bi bi-filetype-csv"></i> Excel</a>
+</div>
+<div class="tabs" style="margin-top:0">
+  <a href="?" class="{{ 'active' if not area }}">Todas las áreas</a>
+  {% for a in AREAS[1:] %}<a href="?area={{ a }}" class="{{ 'active' if area==a }}">{{ a }}</a>{% endfor %}
+</div>
+<div class="{{ 'grid g-main' if es_admin }}">
+  <div class="card">
+    {% if items %}
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Código</th><th>Servicio</th><th>Área</th><th>Sesiones</th><th>Duración</th><th class="right">Precio</th>{% if es_admin %}<th></th>{% endif %}</tr></thead>
+      <tbody>{% for s in items %}<tr style="{{ 'opacity:.5' if not s.activo }}">
+        <td class="small"><b>{{ s.codigo or '—' }}</b></td>
+        <td><b>{{ s.nombre }}</b>{% if s.descripcion %}<div class="tiny muted">{{ s.descripcion }}</div>{% endif %}{% if not s.activo %} <span class="badge b-gray">Inactivo</span>{% endif %}</td>
+        <td class="small">{{ s.area or '—' }}</td><td>{{ s.sesiones }}</td><td class="small">{{ s.duracion }} min</td>
+        <td class="right"><b>{{ s.precio|dinero }}</b></td>
+        {% if es_admin %}<td class="right"><a class="btn btn-ghost btn-sm" href="?area={{ area }}&editar={{ s.id }}">Editar</a></td>{% endif %}
+      </tr>{% endfor %}</tbody></table></div>
+    {% else %}<div class="empty">No hay servicios registrados en esta área.</div>{% endif %}
+  </div>
+  {% if es_admin %}
+  <form class="card" method="post" action="{{ url_for('gestion.servicios', area=area) }}" style="align-self:start">
+    <h2>{{ 'Editar servicio' if editar else 'Nuevo servicio' }}</h2>
+    {% set s = editar %}{% if s %}<input type="hidden" name="id" value="{{ s.id }}">{% endif %}
+    <div class="grid g-2 mt-2" style="gap:10px">
+      <div><label class="lbl">Código</label><input class="input" name="codigo" value="{{ s.codigo or '' if s }}" placeholder="OP-01"></div>
+      <div><label class="lbl">Área</label><select class="input" name="area">{% for a in AREAS[1:] %}<option {{ 'selected' if (s and s.area==a) or (not s and area==a) }}>{{ a }}</option>{% endfor %}</select></div>
+    </div>
+    <label class="lbl mt-2">Nombre del servicio *</label><input class="input" name="nombre" required value="{{ s.nombre if s }}">
+    <div class="grid g-3 mt-2" style="gap:10px">
+      <div><label class="lbl">Precio (Bs)</label><input class="input" type="number" min="0" step="0.01" name="precio" value="{{ s.precio if s else 0 }}"></div>
+      <div><label class="lbl">Sesiones</label><input class="input" type="number" min="1" name="sesiones" value="{{ s.sesiones if s else 1 }}"></div>
+      <div><label class="lbl">Min/sesión</label><input class="input" type="number" min="10" step="10" name="duracion" value="{{ s.duracion if s else 30 }}"></div>
+    </div>
+    <label class="lbl mt-2">Descripción</label><input class="input" name="descripcion" value="{{ s.descripcion or '' if s }}">
+    {% if s %}<label class="flex mt-2 small"><input type="checkbox" name="activo" value="1" {{ 'checked' if s.activo }}> Servicio activo</label>{% endif %}
+    <div class="flex mt-3">{% if s %}<a class="btn btn-ghost" href="?area={{ area }}">Cancelar</a>{% endif %}<button class="btn btn-primary grow">Guardar servicio</button></div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

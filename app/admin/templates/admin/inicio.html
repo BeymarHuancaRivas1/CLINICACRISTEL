@@ -11,6 +11,11 @@
   <div class="card stat c-pendiente"><span class="ic"><i class="bi bi-file-earmark-medical"></i></span><div class="lbl">Registros clínicos</div><div class="num">{{ stats.historias }}</div><div class="foot">Historias y fichas</div></div>
   <div class="card stat c-espera"><span class="ic"><i class="bi bi-person-gear"></i></span><div class="lbl">Usuarios</div><div class="num">{{ stats.usuarios }}</div><div class="foot"><a href="{{ url_for('admin.usuarios') }}">Gestionar accesos →</a></div></div>
 </div>
+<div class="grid g-3 mt-3">
+  <a class="card stat" style="text-decoration:none;color:inherit;--c:var(--green);--cb:var(--green-soft)" href="{{ url_for('gestion.caja') }}"><span class="ic"><i class="bi bi-cash-coin"></i></span><div class="lbl">Cobrado este mes</div><div class="num">{{ stats.ingresos_mes|dinero }}</div><div class="foot">Ir a caja →</div></a>
+  <a class="card stat" style="text-decoration:none;color:inherit;--c:var(--pink);--cb:var(--pink-soft)" href="{{ url_for('gestion.gastos') }}"><span class="ic"><i class="bi bi-graph-up-arrow"></i></span><div class="lbl">Gastos del mes</div><div class="num">{{ stats.gastos_mes|dinero }}</div><div class="foot">Resultado: {{ (stats.ingresos_mes - stats.gastos_mes)|dinero }}</div></a>
+  <a class="card stat" style="text-decoration:none;color:inherit;--c:var(--amber);--cb:var(--amber-soft)" href="{{ url_for('gestion.inventario', filtro='bajo') }}"><span class="ic"><i class="bi bi-box-seam"></i></span><div class="lbl">Insumos con stock bajo</div><div class="num">{{ stats.stock_bajo }}</div><div class="foot">Revisar inventario →</div></a>
+</div>
 
 <div class="grid g-main mt-3">
   <div class="card">

@@ -1,4 +1,4 @@
-"""Cálculos y exportaciones para el reporte individual de cada paciente."""
+
 import csv
 import io
 from collections import Counter
@@ -39,6 +39,9 @@ def resumen(p):
         "ultima_historia": p.historias[0] if p.historias else None,
         "ultima_ficha": p.fichas[0] if p.fichas else None,
         "proxima": proxima, "ultima_atencion": p.ultima_atencion,
+        "pagado": sum(x.monto for x in p.pagos if not x.anulado),
+        "saldo": max(0, costo_total - sum(x.monto for x in p.pagos if not x.anulado)),
+        "recetas": len(p.recetas),
         "generado": date.today(),
     }
 
@@ -58,6 +61,12 @@ def csv_paciente(p, clinico=True):
     w.writerow(["Área", "Pieza", "Tratamiento", "Sesiones", "Costo (Bs)", "Estado"])
     for t in p.tratamientos:
         w.writerow([t.area or "", t.pieza or "", t.descripcion, t.sesiones, f"{t.costo or 0:.2f}", ESTADOS_TRATAMIENTO[t.estado][0]])
+    w.writerow([])
+    w.writerow(["PAGOS"])
+    w.writerow(["Recibo", "Fecha", "Concepto", "Método", "Monto (Bs)", "Estado"])
+    for x in p.pagos:
+        w.writerow([x.numero, x.fecha.isoformat(), x.concepto or "", x.metodo_nombre, f"{x.monto:.2f}",
+                    "Anulado" if x.anulado else "Válido"])
     if clinico:
         w.writerow([])
         w.writerow(["EVOLUCIONES"])
